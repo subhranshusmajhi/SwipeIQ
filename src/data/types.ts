@@ -101,6 +101,7 @@ export interface IndianCard {
   feeScheduleUrl?: string | null
   rewardsTermsUrl?: string | null
   additionalSources?: readonly CardSource[]
+  lastChecked?: string
   lastVerified: string
   effectiveDate?: string
   verificationStatus: VerificationStatus

@@ -1,4 +1,5 @@
-import type { Network } from '../data/types'
+import type { IndianCard, Network } from '../data/types'
+import { getCardVisualProfile, type CardPatternStyle, type CardVisualProfile } from '../data/cardVisuals'
 
 export const formation = ['RuPay', 'Visa', 'American Express', 'Mastercard'] as const satisfies readonly Network[]
 
@@ -101,9 +102,10 @@ export const cardFinishes: Record<CardFinishId, CardFinishSpec> = {
     light: '#FDE68A',
     dark: '#452E10',
     ink: '#FFFBEB',
+    mutedInk: '#FDE68A',
     line: '#FCD34D',
     edge: '#FDE68A',
-  },
+  } as CardFinishSpec,
 }
 
 export const defaultNetworkFinish: Record<Network, CardFinishId> = {
@@ -126,15 +128,15 @@ const face = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 646" wid
 const serif = 'Georgia,serif'
 const sans = 'Arial,Helvetica,sans-serif'
 
-function networkIdentifierSvg(network: Network, back: boolean, ink: string, line: string) {
+function networkIdentifierSvg(network: Network, back: boolean, ink: string, line: string, xPos = 944, yPos = 548) {
   const label = network === 'American Express' ? 'AMEX' : network === 'Visa' ? 'VISA' : network
-  const x = back ? 946 : 944
-  const y = back ? 550 : 548
-  const fontSize = network === 'Mastercard' ? 30 : 34
-  const sub = network === 'RuPay' ? 'UPI READY' : 'PAYMENT NETWORK'
+  const x = back ? xPos + 2 : xPos
+  const y = back ? yPos + 2 : yPos
+  const fontSize = network === 'Mastercard' ? 28 : 32
+  const sub = network === 'RuPay' ? 'UPI READY' : 'NETWORK'
   return `<g>
     <text x="${x}" y="${y}" text-anchor="end" font-family="${sans}" font-size="${fontSize}" font-weight="700" letter-spacing="3.2" fill="${ink}">${label}</text>
-    <text x="${x}" y="${y + 24}" text-anchor="end" font-family="${sans}" font-size="11" font-weight="600" letter-spacing="2.6" fill="${line}" opacity="0.86">${sub}</text>
+    <text x="${x}" y="${y + 22}" text-anchor="end" font-family="${sans}" font-size="11" font-weight="600" letter-spacing="2.4" fill="${line}" opacity="0.9">${sub}</text>
   </g>`
 }
 
@@ -159,7 +161,7 @@ function detail(network: Network, back: boolean, finishId: CardFinishId) {
   const header = `${swipeiqMark}<text x="122" y="95" font-family="${serif}" font-size="25" letter-spacing="6" fill="${ink}">SWIPEIQ</text>`
   const footer = `<path d="M78 514h110" stroke="${line}" stroke-width="1.5" opacity=".58"/>
     <text x="78" y="544" font-family="${sans}" font-size="14" font-weight="600" letter-spacing="2.8" fill="${ink}" opacity="0.84">CARDHOLDER</text>
-    <text x="78" y="572" font-family="${sans}" font-size="11.5" font-weight="500" letter-spacing="1.6" fill="${ink}" opacity="0.68">ILLUSTRATIVE CARD DESIGN · ISSUER ARTWORK DIFFERS</text>`
+    <text x="78" y="572" font-family="${sans}" font-size="11.5" font-weight="500" letter-spacing="1.6" fill="${ink}" opacity="0.68">ORIGINAL ILLUSTRATIVE REPRESENTATION</text>`
 
   if (back) {
     return `${lines}
@@ -210,4 +212,128 @@ export function faceSvg(network: Network, back: boolean, flat: boolean, finishOv
 
 export function cardImage(network: Network, back = false, flat = true, finishOverride?: CardFinishId) {
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(faceSvg(network, back, flat, finishOverride))
+}
+
+function patternSvg(pattern: CardPatternStyle, accent: string, w: number, h: number): string {
+  switch (pattern) {
+    case 'mandala':
+      return `<g fill="none" stroke="${accent}" stroke-width="2" opacity="0.24">
+        <circle cx="${Math.round(w * 0.72)}" cy="${Math.round(h * 0.44)}" r="72"/>
+        <circle cx="${Math.round(w * 0.72)}" cy="${Math.round(h * 0.44)}" r="118" stroke-dasharray="6 8"/>
+        <circle cx="${Math.round(w * 0.72)}" cy="${Math.round(h * 0.44)}" r="168"/>
+      </g>`
+    case 'bezel':
+      return `<g fill="none" stroke="${accent}" stroke-width="2" opacity="0.32">
+        <rect x="28" y="28" width="${w - 56}" height="${h - 56}" rx="28"/>
+        <rect x="40" y="40" width="${w - 80}" height="${h - 80}" rx="20" stroke-dasharray="4 6"/>
+      </g>`
+    case 'horizon':
+      return `<g fill="none" stroke="${accent}" stroke-width="2" opacity="0.28">
+        <path d="M0 ${Math.round(h * 0.78)} Q ${Math.round(w * 0.48)} ${Math.round(h * 0.35)} ${w} ${Math.round(h * 0.24)}"/>
+        <path d="M0 ${Math.round(h * 0.85)} Q ${Math.round(w * 0.54)} ${Math.round(h * 0.44)} ${w} ${Math.round(h * 0.34)}"/>
+        <path d="M40 ${Math.round(h * 0.62)} H ${w - 40}" opacity="0.5"/>
+      </g>`
+    case 'blocks':
+      return `<g fill="${accent}" opacity="0.16">
+        <rect x="${Math.round(w * 0.56)}" y="54" width="${Math.round(w * 0.34)}" height="120" rx="18"/>
+        <rect x="${Math.round(w * 0.68)}" y="196" width="${Math.round(w * 0.22)}" height="92" rx="14" opacity="0.7"/>
+      </g>`
+    case 'radar':
+      return `<g fill="none" stroke="${accent}" stroke-width="2.2" opacity="0.28">
+        <path d="M${Math.round(w * 0.78)} ${Math.round(h * 0.2)} a 96 96 0 0 1 0 192"/>
+        <path d="M${Math.round(w * 0.72)} ${Math.round(h * 0.28)} a 56 56 0 0 1 0 112"/>
+      </g>`
+    case 'diagonal':
+      return `<g stroke="${accent}" stroke-width="2.5" opacity="0.22">
+        <line x1="${Math.round(w * 0.38)}" y1="${h}" x2="${w}" y2="${Math.round(h * 0.14)}"/>
+        <line x1="${Math.round(w * 0.48)}" y1="${h}" x2="${w}" y2="${Math.round(h * 0.28)}"/>
+      </g>`
+    case 'monolith':
+      return `<g fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.22">
+        <line x1="${Math.round(w * 0.68)}" y1="28" x2="${Math.round(w * 0.68)}" y2="${h - 28}"/>
+        <line x1="28" y1="${Math.round(h * 0.62)}" x2="${w - 28}" y2="${Math.round(h * 0.62)}"/>
+      </g>`
+    default:
+      return `<g fill="none" stroke="${accent}" stroke-width="2.2" opacity="0.25">
+        <path d="M0 ${Math.round(h * 0.88)} C ${Math.round(w * 0.32)} ${Math.round(h * 0.92)}, ${Math.round(w * 0.52)} ${Math.round(h * 0.18)}, ${w} ${Math.round(h * 0.22)}"/>
+      </g>`
+  }
+}
+
+export function productCardSvg(card: IndianCard, profile: CardVisualProfile = getCardVisualProfile(card), back = false): string {
+  const isPortrait = profile.orientation === 'portrait' || profile.orientation === 'virtual-portrait'
+  const w = isPortrait ? 646 : 1024
+  const h = isPortrait ? 1024 : 646
+  const escapeXmlText = (value: string) =>
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const shortIssuer = escapeXmlText(
+    card.issuer.replace(/\s*(Limited|Ltd\.?|India|Banking Corp\.?)\s*/gi, ' ').trim().slice(0, 26).toUpperCase(),
+  )
+  const modelTag = card.productCategory === 'debit'
+    ? 'DEBIT REPRESENTATION'
+    : card.productCategory === 'prepaid-forex'
+      ? 'FOREX PREPAID MODEL'
+      : card.productCategory === 'charge'
+        ? 'CHARGE CARD MODEL'
+        : 'CREDIT CARD MODEL'
+
+  const chipTransform = isPortrait ? 'translate(76 286)' : 'translate(79 236)'
+  const nfcTransform = isPortrait ? 'translate(260 325)' : 'translate(258 278)'
+  const panY = isPortrait ? 570 : 418
+  const expY = isPortrait ? 626 : 468
+  const titleY = isPortrait ? 186 : 162
+  const netX = w - 68
+  const netY = h - 78
+
+  const safeName = card.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  const cardLines = back
+    ? `<rect y="84" width="${w}" height="96" fill="#070A12"/>
+       <rect x="64" y="236" width="${w - 220}" height="58" rx="8" fill="#E2E8F0" opacity="0.88"/>
+       <text x="86" y="272" font-family="${sans}" font-size="18" font-weight="700" letter-spacing="3.5" fill="#0F172A">ILLUSTRATIVE REVERSE</text>
+       <rect x="${w - 142}" y="236" width="84" height="58" rx="8" fill="#F8FAFC"/>
+       <text x="${w - 100}" y="272" text-anchor="middle" font-family="${sans}" font-size="20" font-weight="700" fill="#0F172A">•••</text>
+       <text x="64" y="${h - 110}" font-family="${sans}" font-size="14" font-weight="600" letter-spacing="2" fill="${profile.inkColor}" opacity="0.85">${safeName.slice(0, 34)}</text>`
+    : `${profile.orientation !== 'virtual-portrait'
+        ? `<g transform="${chipTransform}">
+            <rect width="142" height="108" rx="16" fill="url(#pchip)"/>
+            <rect x="2" y="2" width="138" height="104" rx="14" fill="none" stroke="#fff2d8" opacity=".58"/>
+            <path d="M1 29h40l15 15h30l15-15h40M1 79h40l15-15h30l15 15h40M71 0v44m0 20v44" fill="none" stroke="#5D4F38" stroke-width="2.8"/>
+          </g>`
+        : `<text x="68" y="346" font-family="${sans}" font-size="16" font-weight="700" letter-spacing="3" fill="${profile.accentColor}">VIRTUAL UPI / APP CARD</text>`}
+       <g transform="${nfcTransform}" fill="none" stroke="${profile.inkColor}" stroke-width="4" stroke-linecap="round" opacity="0.85">
+         <path d="M0 12 q 11 13 0 26 m 12 -33 q 19 20 0 40 m 13 -47 q 27 27 0 54"/>
+       </g>
+       <text x="68" y="${titleY}" font-family="${sans}" font-size="16" font-weight="700" letter-spacing="2.8" fill="${profile.mutedInkColor}">${shortIssuer}</text>
+       <text x="68" y="${panY}" font-family="${sans}" font-size="${isPortrait ? 28 : 32}" font-weight="600" letter-spacing="${isPortrait ? 5.5 : 8.5}" fill="${profile.inkColor}">••••  ••••  ••••  1234</text>
+       <text x="68" y="${expY}" font-family="${sans}" font-size="15" font-weight="600" letter-spacing="3" fill="${profile.inkColor}" opacity="0.82">VALID THRU  00/00</text>`
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+    <defs>
+      <linearGradient id="pbg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${profile.dominantColor}"/>
+        <stop offset="0.62" stop-color="${profile.secondaryColor}"/>
+        <stop offset="1" stop-color="${profile.dominantColor}"/>
+      </linearGradient>
+      <linearGradient id="pchip" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#FAF0DB"/><stop offset=".5" stop-color="#C2B190"/><stop offset="1" stop-color="#7B674A"/>
+      </linearGradient>
+      <clipPath id="pclip"><rect width="${w}" height="${h}" rx="34"/></clipPath>
+    </defs>
+    <g clip-path="url(#pclip)">
+      <rect width="${w}" height="${h}" fill="url(#pbg)"/>
+      ${patternSvg(profile.pattern, profile.accentColor, w, h)}
+      <rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="31" fill="none" stroke="${profile.accentColor}" stroke-opacity="0.45" stroke-width="4"/>
+      <text x="68" y="88" font-family="${serif}" font-size="22" font-weight="600" letter-spacing="4" fill="${profile.inkColor}" opacity="0.92">SWIPEIQ</text>
+      <text x="${w - 68}" y="88" text-anchor="end" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="2" fill="${profile.accentColor}" opacity="0.92">${modelTag}</text>
+      ${cardLines}
+      <text x="68" y="${h - 56}" font-family="${sans}" font-size="12.5" font-weight="600" letter-spacing="2" fill="${profile.inkColor}" opacity="0.82">CARDHOLDER</text>
+      <text x="68" y="${h - 32}" font-family="${sans}" font-size="10.5" font-weight="500" letter-spacing="1.2" fill="${profile.mutedInkColor}" opacity="0.78">ORIGINAL ILLUSTRATIVE REPRESENTATION</text>
+      ${networkIdentifierSvg(card.network, back, profile.inkColor, profile.accentColor, netX, netY)}
+    </g>
+  </svg>`
+}
+
+export function productCardImage(card: IndianCard, back = false): string {
+  const profile = getCardVisualProfile(card)
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(productCardSvg(card, profile, back))
 }

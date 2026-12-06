@@ -18,7 +18,7 @@ const prismPaths = [
 export function SwipeIQMark({
   symbolOnly = false,
   monochrome = false,
-  onLight = false,
+  onLight = true,
   className = '',
 }: SwipeIQMarkProps) {
   const classes = [

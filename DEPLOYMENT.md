@@ -14,9 +14,9 @@ npm run build
 ```
 
 Outputs are generated under `dist/`:
-- `dist/index.html` (prerendered SwipeIQ HTML with Schema.org JSON-LD, accessible skip links, comparison table, card directory, calculators, and education guides)
+- `dist/index.html` and 56 additional prerendered routes (all 37 `/cards/<id>/index.html` pages, `/cards`, `/swipe`, `/merchants`, `/wallet`, `/compare`, `/calculators`, `/xray`, `/lounges`, `/points`, `/changes`, `/issuers`, `/learn`, and legal pages) with Schema.org JSON-LD, plus `dist/404.html` and `dist/sitemap.xml`
 - `dist/_headers` (strict Content-Security-Policy & security headers for Cloudflare Pages / Netlify / static CDN hosts)
-- `dist/brand/` and `dist/images/` (SwipeIQ SVG/PNG brand assets and WebP night-earth plates)
+- `dist/brand/` and `dist/images/` (SwipeIQ SVG/PNG brand assets and light-first OG social preview artwork)
 
 ## 3. Data Freshness Monitoring Schedule
 

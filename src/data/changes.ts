@@ -6,7 +6,7 @@ export const policyChanges: readonly PolicyChangeRecord[] = [
     date: '2026-04-01',
     effectiveDate: '2026-04-01',
     issuer: 'SBI Card',
-    cardIds: ['cashback-sbi-card'],
+    cardIds: ['sbi-cashback'],
     category: 'Rewards',
     title: 'Cashback SBI Card monthly cashback cap revised to ₹4,000',
     summary:

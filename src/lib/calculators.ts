@@ -344,6 +344,31 @@ export function simulateCardRewards(
       monthly = Math.floor(eligible / 200) * 2 * 0.25
       break
     }
+    case 'hdfc-bizfirst': {
+      const utilityCb = Math.min(s.utilitiesBills * 0.02, 500)
+      const baseCb = Math.min((s.onlineShopping + s.diningGroceries + s.travelPortal + s.generalOffline + s.upiMerchants) * 0.01, 500)
+      if (s.utilitiesBills * 0.02 > 500) notes.push('2% BizFirst utility cashback capped at ₹500/cycle.')
+      monthly = utilityCb + baseCb
+      assumptions.push('Excludes EMI-only 3% promo bucket; models 2% utility/SmartPay and 1% general + UPI business spend.')
+      break
+    }
+    case 'hdfc-bizpower': {
+      const ptVal = pointValueInrOverride ?? 0.5
+      const baseEligible = s.onlineShopping + s.diningGroceries + s.generalOffline
+      const basePts = Math.floor(baseEligible / 200) * 5
+      const qualifies5x = baseEligible >= 15000
+      const accelSpend = qualifies5x ? s.utilitiesBills + s.travelPortal : 0
+      const accelPts = Math.min(Math.floor(accelSpend / 200) * 25, 7500)
+      if (qualifies5x && Math.floor(accelSpend / 200) * 25 > 7500) {
+        notes.push('5X BizPower accelerated bonus capped at 7,500 points/cycle.')
+      }
+      if (!qualifies5x && s.utilitiesBills + s.travelPortal > 0) {
+        notes.push('Requires minimum non-tax qualifying retail spend (~₹15,000+/cycle) to unlock 5X business bonus.')
+      }
+      monthly = (basePts + accelPts) * ptVal
+      assumptions.push(`Values 1 Business RP at ₹${ptVal.toFixed(2)} via SmartBuy BizDeals (cash redemption is lower).`)
+      break
+    }
     default: {
       const rate = (card.baseRewardRatePct ?? 0) / 100
       const eligible = s.onlineShopping + s.diningGroceries + s.travelPortal + s.generalOffline
@@ -845,5 +870,59 @@ export function optimizeMultiCardSpend(
     netAnnualPortfolioValue,
     singleBestCardAnnualReward,
     incrementalGainOverSingleBest: roundINR(totalAnnualReward - singleBestCardAnnualReward),
+  }
+}
+
+export interface FeeBreakEvenResult {
+  feeBeforeGst: number
+  feeWithGst: number
+  assumedEffectiveRatePct: number
+  annualSpendToBreakEven: number | null
+  monthlySpendToBreakEven: number | null
+  waiverSpend: number | null
+  waiverBeatsBreakEven: boolean
+}
+
+export function calculateFeeBreakEven(
+  annualFee: number,
+  gstApplicable: boolean,
+  assumedEffectiveRatePct: number,
+  waiverSpend: number | null = null,
+): FeeBreakEvenResult {
+  const safeFee = Math.max(0, annualFee)
+  const feeWithGst = roundINR(safeFee * (gstApplicable ? 1 + GST_RATE : 1))
+  const rate = Math.max(0, assumedEffectiveRatePct) / 100
+  if (safeFee === 0) {
+    return {
+      feeBeforeGst: 0,
+      feeWithGst: 0,
+      assumedEffectiveRatePct,
+      annualSpendToBreakEven: 0,
+      monthlySpendToBreakEven: 0,
+      waiverSpend,
+      waiverBeatsBreakEven: false,
+    }
+  }
+  if (rate <= 0) {
+    return {
+      feeBeforeGst: safeFee,
+      feeWithGst,
+      assumedEffectiveRatePct,
+      annualSpendToBreakEven: null,
+      monthlySpendToBreakEven: null,
+      waiverSpend,
+      waiverBeatsBreakEven: false,
+    }
+  }
+  const annualSpendToBreakEven = roundINR(feeWithGst / rate)
+  const monthlySpendToBreakEven = roundINR(annualSpendToBreakEven / 12)
+  return {
+    feeBeforeGst: safeFee,
+    feeWithGst,
+    assumedEffectiveRatePct,
+    annualSpendToBreakEven,
+    monthlySpendToBreakEven,
+    waiverSpend,
+    waiverBeatsBreakEven: waiverSpend !== null && waiverSpend < annualSpendToBreakEven,
   }
 }

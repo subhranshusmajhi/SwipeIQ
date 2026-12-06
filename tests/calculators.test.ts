@@ -7,6 +7,7 @@ import {
   calculateAnnualNetValue,
   calculateCreditCardRepayment,
   calculateEmiCost,
+  calculateFeeBreakEven,
   calculateFeeWaiverProgress,
   calculateForeignTransactionCost,
   calculateFuelSurchargeSavings,
@@ -14,6 +15,9 @@ import {
   optimizeMultiCardSpend,
   simulateCardRewards,
 } from '../src/lib/calculators'
+import { computeRealValue } from '../src/lib/realValueEngine'
+import { searchCardsWithTolerance } from '../src/lib/search'
+import { evaluateSwipeOptions } from '../src/lib/swipeOptimizer'
 import { findCards } from '../src/data/recommendations'
 import { answerSwipeQuery } from '../src/lib/assistant'
 
@@ -282,4 +286,69 @@ test('Source-grounded Assistant refuses PII and answers verified card & policy q
   const sbiReply = answerSwipeQuery('What changed in SBI Cashback Card in April 2026?')
   assert.ok(sbiReply.citations.length > 0)
   assert.ok(sbiReply.answer.includes('₹2,000') || sbiReply.bullets.some((b) => b.includes('SBI')))
+
+  const fxReply = answerSwipeQuery('Best zero forex cards?')
+  assert.ok(fxReply.answer.includes('0% foreign currency markup'))
+  assert.ok(fxReply.bullets.some((b) => b.includes('Scapia')))
+})
+
+test('Real Value Engine computes Year-1 vs Year-2+ net value with GST and waiver threshold', () => {
+  const sbi = byId('sbi-cashback')
+  const lowSpend = computeRealValue(sbi, {
+    monthlySpend: {
+      onlineShopping: 5000,
+      diningGroceries: 1000,
+      utilitiesBills: 0,
+      upiMerchants: 0,
+      fuel: 0,
+      travelPortal: 0,
+      generalOffline: 1000,
+      excludedSpend: 0,
+    },
+    annualForeignSpendInr: 0,
+  })
+  assert.equal(lowSpend.firstYearFeesWithGstInr, 1178.82)
+  assert.equal(lowSpend.subsequentYearFeeWaived, false)
+  assert.equal(lowSpend.subsequentYearFeesWithGstInr, 1178.82)
+
+  const highSpend = computeRealValue(sbi, {
+    monthlySpend: {
+      onlineShopping: 20000,
+      diningGroceries: 0,
+      utilitiesBills: 0,
+      upiMerchants: 0,
+      fuel: 0,
+      travelPortal: 0,
+      generalOffline: 0,
+      excludedSpend: 0,
+    },
+    annualForeignSpendInr: 0,
+  })
+  assert.equal(highSpend.subsequentYearFeeWaived, true)
+  assert.ok(highSpend.subsequentYearNetValueInr > highSpend.firstYearNetValueInr)
+})
+
+test('Fee break-even, typo-tolerant search & What Should I Swipe decision rules', () => {
+  const be = calculateFeeBreakEven(999, true, 2.5, 200000)
+  assert.equal(be.feeWithGst, 1178.82)
+  assert.ok((be.annualSpendToBreakEven ?? 0) > 45000)
+
+  const hits = searchCardsWithTolerance(cards, 'swigy')
+  assert.ok(hits.some((h) => h.card.id === 'hdfc-swiggy'))
+  assert.equal(cards.length, 37)
+  assert.ok(cards.some((c) => c.id === 'hdfc-bizfirst' && c.subCategories.includes('business')))
+
+  const upiRanked = evaluateSwipeOptions({
+    amountInr: 2000,
+    merchantId: 'upi-merchant',
+    channel: 'upi',
+    redemptionMode: 'cash',
+    monthlyCapUsedPct: 0,
+    selectedCards: [byId('sbi-cashback'), byId('hdfc-tata-neu-infinity')],
+  })
+  const visaResult = upiRanked.find((r) => r.card.id === 'sbi-cashback')
+  const rupayResult = upiRanked.find((r) => r.card.id === 'hdfc-tata-neu-infinity')
+  assert.equal(visaResult?.isEligible, false)
+  assert.equal(rupayResult?.isEligible, true)
+  assert.ok((rupayResult?.netRewardInr ?? 0) > 0)
 })

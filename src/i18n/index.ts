@@ -15,11 +15,11 @@ export interface CopyBundle {
 
 export const dictionaries: Record<LocaleCode, CopyBundle> = {
   'en-IN': {
-    brandTagline: 'Every swipe. Smarter.',
+    brandTagline: 'Know the value of every swipe.',
     heroEyebrow: 'Independent Indian payment card intelligence',
-    heroTitleLine1: 'Every swipe.',
-    heroTitleLine2: 'A smarter choice.',
-    heroLead: 'Explore India’s payment cards across RuPay, Visa, Mastercard and American Express. Discover the real rewards, uncover hidden restrictions and compare with confidence.',
+    heroTitleLine1: 'Find your card.',
+    heroTitleLine2: 'Know its real value.',
+    heroLead: 'Explore Indian payment cards, compare verified benefits and discover what your everyday spending could actually earn.',
     exploreCardsCta: 'Explore cards',
     findMyCardCta: 'Find my card',
     compareCardsCta: 'Compare cards',
@@ -45,4 +45,8 @@ export const dictionaries: Record<LocaleCode, CopyBundle> = {
 
 export function getCopy(locale: LocaleCode = 'en-IN'): CopyBundle {
   return dictionaries[locale] ?? dictionaries['en-IN']
+}
+
+export function getLocale(locale: LocaleCode = 'en-IN'): { code: LocaleCode; dir: 'ltr' | 'rtl' } {
+  return { code: locale === 'hi-IN' ? 'hi-IN' : 'en-IN', dir: 'ltr' }
 }

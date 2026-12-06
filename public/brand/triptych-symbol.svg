@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="triptych-title">
-  <title id="triptych-title">Triptych</title>
-  <path fill="#c8d8ff" d="M24 3 40.7 12.65l-6.3 3.65L24 10.4l-11.8 6.8L5.8 13.5Z"/>
-  <path fill="#87aaff" transform="rotate(120 24 24)" d="M24 3 40.7 12.65l-6.3 3.65L24 10.4l-11.8 6.8L5.8 13.5Z"/>
-  <path fill="#73d1df" transform="rotate(240 24 24)" d="M24 3 40.7 12.65l-6.3 3.65L24 10.4l-11.8 6.8L5.8 13.5Z"/>
-</svg>

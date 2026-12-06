@@ -92,6 +92,20 @@ export function answerSwipeQuery(rawQuery: string, customSpend?: MonthlyCategory
     }
   }
 
+  // 3b. Zero Forex queries
+  if (q.includes('zero forex') || q.includes('0% forex') || q.includes('forex')) {
+    const zeroFx = cards.filter((c) => c.foreignTransactionFee === 0)
+    return {
+      answer: `SwipeIQ tracks ${zeroFx.length} verified cards offering 0% foreign currency markup (saving ~4.13% vs typical 3.5% + 18% GST cards):`,
+      bullets: zeroFx.map(
+        (c) =>
+          `${c.name} (${c.issuer}, ${c.network}) — Fee: ${formatFeeWithGst(c.annualFee, c.gstApplicable)} · Lounge condition: ${c.domesticAirportLounge.spendCondition}`,
+      ),
+      citations: zeroFx.map((c) => ({ label: c.name, url: c.officialProductUrl, lastVerified: c.lastVerified })),
+      limitationNote: 'Always pay in local foreign currency abroad and decline terminal Dynamic Currency Conversion (DCC).',
+    }
+  }
+
   // 4. Highest rewards / best card for spending
   if (q.includes('highest') || q.includes('best') || q.includes('net reward') || q.includes('cashback') || q.includes('forex') || q.includes('travel')) {
     const spend = customSpend ?? sampleSpend

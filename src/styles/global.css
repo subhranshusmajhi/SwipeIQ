@@ -19,18 +19,18 @@
 }
 
 :root {
-  color-scheme: dark;
-  --bg: #0b0e14;
-  --text: #f3f5f8;
-  --accent: #8fb8ff;
-  --surface: #121722;
-  --muted: #9aa3b2;
-  --line: rgba(243, 245, 248, 0.16);
-  --amber: #f2c879;
+  color-scheme: light;
+  --bg: #faf8f5;
+  --text: #111827;
+  --accent: #1d4ed8;
+  --surface: #ffffff;
+  --muted: #475569;
+  --line: rgba(17, 24, 39, 0.13);
+  --amber: #92400e;
   --serif: 'Fraunces Variable', 'Fraunces', Georgia, serif;
   --sans: 'Inter Variable', 'Inter', Arial, sans-serif;
-  --gutter: clamp(24px, 5vw, 64px);
-  --nav-height: 84px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --nav-height: 76px;
 }
 
 html {
