@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { cards, formatFeeWithGst, formatForeignFee, formatINR, formatISTDate } from '../data/cards'
 import { computeRealValue } from '../lib/realValueEngine'
 import { CardArtwork } from '../components/CardArtwork'
+import { IssuerIdentity } from '../components/IssuerIdentity'
+import { NetworkIdentity } from '../components/NetworkIdentity'
 import { RouteLink } from '../components/SiteChrome'
 
 interface ComparePageProps {
@@ -189,8 +191,11 @@ export function ComparePage({ compareIds, onSetCompareIds, onSaveComparison }: C
                   <RouteLink to={`/cards/${card.id}`} style={{ fontSize: 16 }}>
                     {card.name}
                   </RouteLink>
-                  <div className="sq-muted" style={{ fontSize: 12, fontWeight: 500 }}>
-                    {card.issuer} · {card.network}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                    <IssuerIdentity card={card} compact />
+                    <span className="sq-pill sq-pill--slate" style={{ fontSize: 11 }}>
+                      <NetworkIdentity network={card.network} />
+                    </span>
                   </div>
                 </th>
               ))}

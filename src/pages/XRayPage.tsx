@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { cards, formatFeeWithGst, formatForeignFee } from '../data/cards'
+import { getCardVisualProfile } from '../data/cardVisuals'
 import type { IndianCard } from '../data/types'
-import type { XRaySceneControls } from '../components/cardXRayScene'
 import { XRAY_LAYERS } from '../data/xrayLayers'
+import { CardArtwork } from '../components/CardArtwork'
+import { IssuerIdentity } from '../components/IssuerIdentity'
+import type { XRaySceneControls } from '../components/cardXRayScene'
 import { RouteLink } from '../components/SiteChrome'
 
 function getLayerDetails(card: IndianCard, layerIndex: number): { heading: string; bullets: string[]; takeaway: string } {
@@ -100,6 +103,7 @@ export function XRayPage() {
   const [ready3d, setReady3d] = useState(false)
 
   const selectedCard = cards.find((c) => c.id === cardId) ?? cards[0]
+  const visual = getCardVisualProfile(selectedCard)
   const details = getLayerDetails(selectedCard, activeLayer)
 
   useEffect(() => {
@@ -110,7 +114,7 @@ export function XRayPage() {
     void import('../components/cardXRayScene')
       .then(({ createXRayStage }) => {
         if (cancelled) return
-        ctrlRef.current = createXRayStage(
+        const ctrl = createXRayStage(
           host,
           selectedCard.name,
           selectedCard.issuer,
@@ -121,6 +125,14 @@ export function XRayPage() {
             if (!cancelled) setActiveLayer(idx)
           },
         )
+        ctrl.setCardTitle(
+          selectedCard.name,
+          selectedCard.issuer,
+          visual.dominantColor,
+          visual.accentColor,
+          visual.orientation !== 'landscape',
+        )
+        ctrlRef.current = ctrl
       })
       .catch(() => {
         if (!cancelled) setReady3d(false)
@@ -133,8 +145,14 @@ export function XRayPage() {
   }, [mode])
 
   useEffect(() => {
-    ctrlRef.current?.setCardTitle(selectedCard.name, selectedCard.issuer)
-  }, [selectedCard])
+    ctrlRef.current?.setCardTitle(
+      selectedCard.name,
+      selectedCard.issuer,
+      visual.dominantColor,
+      visual.accentColor,
+      visual.orientation !== 'landscape',
+    )
+  }, [selectedCard, visual])
 
   useEffect(() => {
     ctrlRef.current?.setExplode(explode)
@@ -156,27 +174,31 @@ export function XRayPage() {
       </p>
 
       <div className="sq-panel sq-panel--tint" style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'end', gap: 14 }}>
-          <label className="sq-field" style={{ flex: '1 1 340px' }}>
-            Inspect Verified Indian Card in X-Ray
-            <select value={cardId} onChange={(e) => setCardId(e.target.value)}>
-              {cards.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.issuer})
-                </option>
-              ))}
-            </select>
-          </label>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="sq-btn sq-btn--secondary" aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>
-              Interactive 3D X-Ray
-            </button>
-            <button type="button" className="sq-btn sq-btn--secondary" aria-pressed={mode === 'html'} onClick={() => setMode('html')}>
-              Plain-HTML Layer View
-            </button>
-            <RouteLink to={`/cards/${selectedCard.id}`} className="sq-btn">
-              Full Card Page →
-            </RouteLink>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 18 }}>
+          <CardArtwork card={selectedCard} />
+          <div style={{ flex: '1 1 340px', display: 'grid', gap: 12 }}>
+            <IssuerIdentity card={selectedCard} />
+            <label className="sq-field">
+              Inspect Verified Indian Card in X-Ray
+              <select value={cardId} onChange={(e) => setCardId(e.target.value)}>
+                {cards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.issuer})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="sq-btn sq-btn--secondary" aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>
+                Interactive 3D X-Ray
+              </button>
+              <button type="button" className="sq-btn sq-btn--secondary" aria-pressed={mode === 'html'} onClick={() => setMode('html')}>
+                Plain-HTML Layer View
+              </button>
+              <RouteLink to={`/cards/${selectedCard.id}`} className="sq-btn">
+                Full Card Page →
+              </RouteLink>
+            </div>
           </div>
         </div>
       </div>

@@ -5,8 +5,10 @@ import { policyChanges } from '../data/changes'
 import type { IndianCard } from '../data/types'
 import { computeRealValue } from '../lib/realValueEngine'
 import { CardArtwork } from '../components/CardArtwork'
+import { IssuerIdentity } from '../components/IssuerIdentity'
+import { NetworkIdentity } from '../components/NetworkIdentity'
 import { RouteLink } from '../components/SiteChrome'
-import type { HolographicControls } from '../components/holographicScene'
+import type { Product3DControls } from '../components/product3DScene'
 
 interface CardDetailPageProps {
   card: IndianCard
@@ -18,7 +20,7 @@ interface CardDetailPageProps {
 
 function CardDetail3DPanel({ card, onClose }: { card: IndianCard; onClose: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const controlsRef = useRef<HolographicControls | null>(null)
+  const controlsRef = useRef<Product3DControls | null>(null)
   const visual = getCardVisualProfile(card)
   const [flipped, setFlipped] = useState(false)
   const [ready, setReady] = useState(false)
@@ -27,14 +29,12 @@ function CardDetail3DPanel({ card, onClose }: { card: IndianCard; onClose: () =>
     const host = hostRef.current
     if (!host || typeof window === 'undefined' || !('WebGL2RenderingContext' in window)) return
     let cancelled = false
-    void import('../components/holographicScene')
-      .then(({ createHolographicStage }) => {
+    void import('../components/product3DScene')
+      .then(({ createProduct3DStage }) => {
         if (cancelled) return
-        const ctrl = createHolographicStage(host, (active) => {
+        const ctrl = createProduct3DStage(host, card, (active) => {
           if (!cancelled) setReady(active)
         })
-        ctrl.setNetwork(card.network)
-        ctrl.setFinish(visual.finishId)
         controlsRef.current = ctrl
       })
       .catch(() => {
@@ -45,7 +45,7 @@ function CardDetail3DPanel({ card, onClose }: { card: IndianCard; onClose: () =>
       controlsRef.current?.dispose()
       controlsRef.current = null
     }
-  }, [card.id, card.network, visual.finishId])
+  }, [card])
 
   useEffect(() => {
     controlsRef.current?.setFlipped(flipped)
@@ -55,9 +55,11 @@ function CardDetail3DPanel({ card, onClose }: { card: IndianCard; onClose: () =>
     <div className="sq-hero-3d-frame" style={{ marginTop: 20 }}>
       <div className="sq-hero-3d-row" style={{ marginBottom: 10 }}>
         <div>
-          <strong style={{ fontSize: 15 }}>Interactive 3D Card Hardware View — {card.network}</strong>
+          <strong style={{ fontSize: 15 }}>
+            Interactive 3D Product Model — {card.name} ({visual.orientation})
+          </strong>
           <div style={{ fontSize: 12, color: '#cbd5e1' }}>
-            Drag to rotate · Original SwipeIQ WebGL2 hardware representation ({visual.material} finish, non-PAN placeholder digits)
+            Drag to rotate · {visual.appearanceSummary} · Physical-inspired {visual.material} finish (non-PAN illustrative model)
           </div>
         </div>
         <button type="button" className="sq-chip-btn" onClick={onClose}>
@@ -93,6 +95,12 @@ function CardDetail3DPanel({ card, onClose }: { card: IndianCard; onClose: () =>
             </button>
             <button type="button" className="sq-chip-btn" onClick={() => controlsRef.current?.rotate(1)}>
               Rotate right
+            </button>
+            <button type="button" className="sq-chip-btn" onClick={() => controlsRef.current?.zoom(1)}>
+              Zoom in
+            </button>
+            <button type="button" className="sq-chip-btn" onClick={() => controlsRef.current?.zoom(-1)}>
+              Zoom out
             </button>
             <button type="button" className="sq-chip-btn" onClick={() => controlsRef.current?.reset()}>
               Reset angle
@@ -191,7 +199,7 @@ export function CardDetailPage({
         <div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
             <span className="sq-pill sq-pill--cobalt">{card.productCategory.toUpperCase()}</span>
-            <span className="sq-pill sq-pill--slate">{card.network}</span>
+            <span className="sq-pill sq-pill--slate"><NetworkIdentity network={card.network} /></span>
             {card.rupayUpiSupport && <span className="sq-pill sq-pill--emerald">RuPay UPI Ready</span>}
             <span
               className={`sq-pill ${
@@ -202,17 +210,17 @@ export function CardDetailPage({
             </span>
           </div>
 
-          <h1 id="card-detail-title" className="sq-h2" style={{ marginBottom: 6 }}>
+          <h1 id="card-detail-title" className="sq-h2" style={{ marginBottom: 8 }}>
             {card.name}
           </h1>
-          <p className="sq-muted" style={{ margin: '0 0 10px', fontSize: 14 }}>
-            Issued by <strong>{card.issuer}</strong> · Last checked{' '}
-            <time dateTime={card.lastChecked ?? card.lastVerified}>
-              {formatISTDate(card.lastChecked ?? card.lastVerified)}
-            </time>{' '}
-            · MITC verified <time dateTime={card.lastVerified}>{formatISTDate(card.lastVerified)}</time>
-            {relatedChanges[0] ? ` · Latest change effective ${formatISTDate(relatedChanges[0].effectiveDate)}` : ''}
-          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', marginBottom: 10 }}>
+            <IssuerIdentity card={card} />
+            <span className="sq-muted" style={{ fontSize: 13 }}>
+              Last checked <time dateTime={card.lastChecked ?? card.lastVerified}>{formatISTDate(card.lastChecked ?? card.lastVerified)}</time>
+              {' · '}MITC verified <time dateTime={card.lastVerified}>{formatISTDate(card.lastVerified)}</time>
+              {relatedChanges[0] ? ` · Latest change effective ${formatISTDate(relatedChanges[0].effectiveDate)}` : ''}
+            </span>
+          </div>
           <p style={{ margin: '0 0 14px', fontSize: 16 }}>{card.rewardsSummary}</p>
 
           <div className="sq-detail-kpis">

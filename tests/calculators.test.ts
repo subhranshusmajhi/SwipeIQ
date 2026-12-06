@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cards, catalogStats, validateCards, formatINR, formatFeeWithGst } from '../src/data/cards'
+import { CARD_BRAND_ASSET_REGISTRY, NETWORK_BRAND_REGISTRY } from '../src/data/brandRegistry'
+import { getCardVisualProfile } from '../src/data/cardVisuals'
+import { productCardSvg } from '../src/components/cardArt'
 import { issuers } from '../src/data/issuers'
 import {
   GST_RATE,
@@ -351,4 +354,23 @@ test('Fee break-even, typo-tolerant search & What Should I Swipe decision rules'
   assert.equal(visaResult?.isEligible, false)
   assert.equal(rupayResult?.isEligible, true)
   assert.ok((rupayResult?.netRewardInr ?? 0) > 0)
+})
+
+test('Centralized brand registry covers all 37 products, 5 networks & generates clean XML SVGs', () => {
+  assert.equal(CARD_BRAND_ASSET_REGISTRY.length, cards.length)
+  assert.ok(NETWORK_BRAND_REGISTRY['Diners Club'])
+  assert.ok(NETWORK_BRAND_REGISTRY.Visa)
+  assert.ok(NETWORK_BRAND_REGISTRY.Mastercard)
+  assert.ok(NETWORK_BRAND_REGISTRY.RuPay)
+  assert.ok(NETWORK_BRAND_REGISTRY['American Express'])
+
+  for (const card of cards) {
+    const profile = getCardVisualProfile(card)
+    for (const back of [false, true]) {
+      const svg = productCardSvg(card, profile, back)
+      assert.ok(svg.startsWith('<svg '))
+      // Verify no unescaped ampersands break XML parsing
+      assert.equal(svg.replace(/&amp;|&lt;|&gt;|&quot;|&#\d+;/g, '').includes('&'), false, `Unescaped & in ${card.id}`)
+    }
+  }
 })

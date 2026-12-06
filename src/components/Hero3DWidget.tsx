@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { cards, formatFeeWithGst, formatForeignFee } from '../data/cards'
+import { getCardVisualProfile } from '../data/cardVisuals'
 import type { Network } from '../data/types'
 import { getSavedQualityTier, saveQualityTier, type QualityTier } from '../lib/webglQuality'
-import { cardDesigns, cardImage, formation } from './cardArt'
+import { formation, productCardImage } from './cardArt'
 import { NetworkIdentity } from './NetworkIdentity'
 import { RouteLink } from './SiteChrome'
-import type { StudioControls } from './studioScene'
+import type { Product3DControls } from './product3DScene'
 
 const qualityOptions: ReadonlyArray<{ id: QualityTier; label: string }> = [
   { id: 'auto', label: 'Auto' },
@@ -15,49 +16,37 @@ const qualityOptions: ReadonlyArray<{ id: QualityTier; label: string }> = [
 ]
 
 export function Hero3DWidget() {
-  const stage = useRef<HTMLDivElement>(null)
-  const controls = useRef<StudioControls | null>(null)
+  const canvasHost = useRef<HTMLDivElement>(null)
+  const controls = useRef<Product3DControls | null>(null)
   const [selected, setSelected] = useState<Network>('RuPay')
   const [back, setBack] = useState(false)
   const [ready, setReady] = useState(false)
   const [quality, setQuality] = useState<QualityTier>('auto')
 
-  const featuredProducts = cards.filter((c) => c.network === selected && c.productCategory === 'credit')
+  const featuredProducts = cards.filter((c) => c.network === selected && c.availabilityStatus === 'active')
   const [productId, setProductId] = useState('hdfc-tata-neu-infinity')
-  const product = featuredProducts.find((p) => p.id === productId) ?? featuredProducts[0]
+  const product = featuredProducts.find((p) => p.id === productId) ?? featuredProducts[0] ?? cards[0]
+  const visual = getCardVisualProfile(product)
 
   useEffect(() => {
     setQuality(getSavedQualityTier())
   }, [])
 
   useEffect(() => {
+    const host = canvasHost.current
+    if (!host || typeof window === 'undefined' || !('WebGL2RenderingContext' in window)) return
     let cancelled = false
     const start = async () => {
       try {
-        const { createStudio } = await import('./studioScene')
-        if (cancelled || !stage.current) return
-        controls.current = createStudio(stage.current, {
-          onReady(active) {
-            if (!cancelled) {
-              setReady(active)
-              if (active) controls.current?.finishIntro()
-            }
-          },
-          onSelect(network) {
-            if (!cancelled) {
-              setSelected(network)
-              setBack(false)
-            }
-          },
-          onHover() {
-            // Selection remains explicit on dock
-          },
+        const { createProduct3DStage } = await import('./product3DScene')
+        if (cancelled || !host) return
+        controls.current = createProduct3DStage(host, product, (active) => {
+          if (!cancelled) setReady(active)
         })
       } catch {
         if (!cancelled) setReady(false)
       }
     }
-
     const id = window.setTimeout(start, 40)
     return () => {
       cancelled = true
@@ -65,11 +54,17 @@ export function Hero3DWidget() {
       controls.current?.dispose()
       controls.current = null
     }
+    // Mount 3D engine once; swap product geometries & textures dynamically below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    controls.current?.configure(selected, back)
-  }, [selected, back, ready])
+    controls.current?.setProduct(product)
+  }, [product])
+
+  useEffect(() => {
+    controls.current?.setFlipped(back)
+  }, [back])
 
   return (
     <div className="sq-hero-3d-frame">
@@ -77,29 +72,39 @@ export function Hero3DWidget() {
         className="sq-hero-3d-stage studio-stage"
         data-network={selected}
         data-renderer={ready ? 'webgl' : 'static'}
-        style={{ height: 'clamp(260px, 27vw, 350px)' }}
+        style={{ height: 'clamp(260px, 27vw, 350px)', position: 'relative' }}
       >
-        <div className="studio-fallback" aria-hidden="true">
-          {formation.map((network, index) => (
+        {!ready && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'grid',
+              placeItems: 'center',
+              padding: 18,
+            }}
+          >
             <img
-              key={network}
-              data-position={index}
-              data-active={selected === network}
-              src={cardImage(network, selected === network && back)}
-              width="1024"
-              height="646"
-              alt=""
-              draggable={false}
+              src={productCardImage(product, back)}
+              alt={`Original illustrative representation for ${product.name}`}
+              style={{
+                maxHeight: '88%',
+                maxWidth: '88%',
+                width: 'auto',
+                height: 'auto',
+                borderRadius: 12,
+                boxShadow: '0 16px 36px rgba(0,0,0,0.45)',
+              }}
             />
-          ))}
-        </div>
-        <div className="studio-canvas" aria-hidden="true" ref={stage} />
+          </div>
+        )}
+        <div ref={canvasHost} aria-hidden="true" style={{ width: '100%', height: '100%' }} />
       </div>
 
       <div className="sq-hero-3d-dock">
         <div className="sq-hero-3d-row">
-          <span style={{ fontSize: 12.5, color: '#cbd5e1', letterSpacing: '0.06em' }}>
-            {selected} · {cardDesigns[selected].finish}
+          <span style={{ fontSize: 12.5, color: '#cbd5e1', letterSpacing: '0.04em' }}>
+            {visual.productHeadline} · {visual.orientation} · {visual.material}
           </span>
           <div role="group" aria-label="3D quality mode" style={{ display: 'flex', gap: 4 }}>
             {qualityOptions.map((opt) => (
@@ -107,7 +112,7 @@ export function Hero3DWidget() {
                 key={opt.id}
                 type="button"
                 className="sq-chip-btn"
-                style={{ minHeight: 28, fontSize: 11, padding: '2px 7px' }}
+                style={{ minHeight: 28, fontSize: 11, padding: '2px 8px' }}
                 aria-pressed={quality === opt.id}
                 onClick={() => {
                   setQuality(opt.id)
@@ -120,13 +125,23 @@ export function Hero3DWidget() {
           </div>
         </div>
 
-        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <legend className="sr-only">Choose a network model</legend>
+        <fieldset
+          style={{
+            border: 0,
+            margin: 0,
+            padding: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 6,
+            alignItems: 'center',
+          }}
+        >
+          <legend className="sr-only">Choose Indian payment network</legend>
           {formation.map((network) => (
             <label
               key={network}
               className="sq-chip-btn"
-              data-active={selected === network ? 'true' : undefined}
+              data-active={selected === network}
               style={{ display: 'inline-flex', alignItems: 'center' }}
             >
               <input
@@ -139,7 +154,7 @@ export function Hero3DWidget() {
                   setBack(false)
                 }}
               />
-              <NetworkIdentity network={network} />
+              <NetworkIdentity network={network} tone={selected === network ? 'light' : 'dark'} />
             </label>
           ))}
           <button
@@ -196,7 +211,7 @@ export function Hero3DWidget() {
               </RouteLink>
             </div>
             <p style={{ fontSize: 12, color: '#cbd5e1', margin: 0 }}>
-              {formatFeeWithGst(product.annualFee, product.gstApplicable)} · {formatForeignFee(product.foreignTransactionFee)} forex · Original illustrative representation
+              {formatFeeWithGst(product.annualFee, product.gstApplicable)} · {formatForeignFee(product.foreignTransactionFee)} forex · Original illustrative model
             </p>
           </div>
         )}

@@ -4,6 +4,7 @@ import { issuers } from '../data/issuers'
 import type { Network, ProductCategory } from '../data/types'
 import { searchCardsWithTolerance } from '../lib/search'
 import { CardArtwork } from '../components/CardArtwork'
+import { IssuerIdentity } from '../components/IssuerIdentity'
 import { NetworkIdentity } from '../components/NetworkIdentity'
 import { RouteLink } from '../components/SiteChrome'
 
@@ -291,14 +292,17 @@ export function DirectoryPage({
                   </span>
                 </div>
 
-                <h2 style={{ fontFamily: 'var(--serif)', fontSize: 22, margin: '0 0 4px' }}>
+                <h2 style={{ fontFamily: 'var(--serif)', fontSize: 22, margin: '0 0 6px' }}>
                   <RouteLink to={`/cards/${card.id}`} style={{ textDecoration: 'none', color: 'var(--text)' }}>
                     {card.name}
                   </RouteLink>
                 </h2>
-                <p className="sq-muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
-                  {card.issuer} · Joining: <strong>{formatFeeWithGst(card.joiningFee, card.gstApplicable)}</strong> · Annual: <strong>{formatFeeWithGst(card.annualFee, card.gstApplicable)}</strong> · Forex: <strong>{formatForeignFee(card.foreignTransactionFee)}</strong>
-                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', marginBottom: 10 }}>
+                  <IssuerIdentity card={card} compact />
+                  <span className="sq-muted" style={{ fontSize: 13 }}>
+                    Joining: <strong>{formatFeeWithGst(card.joiningFee, card.gstApplicable)}</strong> · Annual: <strong>{formatFeeWithGst(card.annualFee, card.gstApplicable)}</strong> · Forex: <strong>{formatForeignFee(card.foreignTransactionFee)}</strong>
+                  </span>
+                </div>
 
                 <p style={{ fontSize: 14, margin: '0 0 10px' }}>{card.rewardsSummary}</p>
 

@@ -42,29 +42,35 @@ function createRoundedSlabGeo(w: number, h: number, r: number, depth: number): E
 export interface XRaySceneControls {
   setExplode(amount: number): void
   setSelectedLayer(index: number): void
-  setCardTitle(name: string, issuer: string): void
+  setCardTitle(name: string, issuer: string, primaryHex?: string, accentHex?: string, isPortrait?: boolean): void
   resetView(): void
   dispose(): void
 }
 
-function makeLayerTexture(layer: XRayLayerInfo, cardName: string, issuerName: string): CanvasTexture {
+function makeLayerTexture(
+  layer: XRayLayerInfo,
+  cardName: string,
+  issuerName: string,
+  cardPrimaryHex = '#0f172a',
+  cardAccentHex = '#38bdf8',
+): CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 320
   const ctx = canvas.getContext('2d')!
 
   const grad = ctx.createLinearGradient(0, 0, 512, 320)
-  grad.addColorStop(0, '#0f172a')
+  grad.addColorStop(0, layer.index === 0 ? cardPrimaryHex : '#0f172a')
   grad.addColorStop(0.55, '#1e293b')
-  grad.addColorStop(1, layer.colorHex)
+  grad.addColorStop(1, layer.index === 0 ? cardAccentHex : layer.colorHex)
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 512, 320)
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)'
+  ctx.strokeStyle = layer.index === 0 ? cardAccentHex : 'rgba(255,255,255,0.28)'
   ctx.lineWidth = 4
   ctx.strokeRect(10, 10, 492, 300)
 
-  ctx.fillStyle = '#94a3b8'
+  ctx.fillStyle = '#e2e8f0'
   ctx.font = 'bold 16px Inter, Arial, sans-serif'
   ctx.fillText(`SWIPEIQ CONCEPTUAL X-RAY · LAYER 0${layer.index + 1}`, 28, 44)
 
@@ -76,10 +82,10 @@ function makeLayerTexture(layer: XRayLayerInfo, cardName: string, issuerName: st
   ctx.font = '18px Inter, Arial, sans-serif'
   ctx.fillText(layer.tag, 28, 145)
 
-  ctx.fillStyle = 'rgba(255,255,255,0.75)'
+  ctx.fillStyle = 'rgba(255,255,255,0.88)'
   ctx.font = '15px Inter, Arial, sans-serif'
   ctx.fillText(cardName.slice(0, 44), 28, 252)
-  ctx.fillStyle = 'rgba(203,213,225,0.85)'
+  ctx.fillStyle = 'rgba(203,213,225,0.9)'
   ctx.font = '13px Inter, Arial, sans-serif'
   ctx.fillText(issuerName.slice(0, 48), 28, 280)
 
@@ -274,13 +280,23 @@ export function createXRayStage(
     setSelectedLayer(index: number) {
       selectedIdx = Math.max(0, Math.min(meshes.length - 1, index))
     },
-    setCardTitle(name: string, issuer: string) {
+    setCardTitle(
+      name: string,
+      issuer: string,
+      primaryHex = '#0f172a',
+      accentHex = '#38bdf8',
+      isPortrait = false,
+    ) {
       currentName = name
       currentIssuer = issuer
+      stack.scale.set(isPortrait ? 0.78 : 1, isPortrait ? 1.16 : 1, 1)
       XRAY_LAYERS.forEach((layer, idx) => {
-        const nextTex = makeLayerTexture(layer, currentName, currentIssuer)
+        const nextTex = makeLayerTexture(layer, currentName, currentIssuer, primaryHex, accentHex)
         const old = textures[idx]
         textures[idx] = nextTex
+        if (idx === 0) {
+          ;(meshes[0].material as MeshPhysicalMaterial).color.set(primaryHex)
+        }
         const faceMesh = meshes[idx].children[0] as Mesh
         const faceMat = faceMesh.material as MeshPhysicalMaterial
         faceMat.map = nextTex
