@@ -5,11 +5,12 @@ import {
   OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, PointsMaterial,
   Raycaster, Scene, ShaderMaterial, Shape, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import type { Network } from '../data/cards'
+import type { Network } from '../data/types'
 import { cardDesigns, cardImage, formation } from './cardArt'
 import { createArchitecture } from './architectureScene'
 import { createCardFace, createCardRim } from './cardMaterials'
 import { createRibbon } from './ribbonSculpture'
+import { getSavedQualityTier, resolveQualityProfile } from '../lib/webglQuality'
 
 export interface StudioControls {
   configure(network: Network, back: boolean): void
@@ -30,12 +31,14 @@ const cardWidth = 2.52
 const cardHeight = cardWidth * 646 / 1024
 
 const arrivalOffsets = [
-  { x: -1.24, y: -0.14, z: 0.42, roll: 0.24, pitch: -0.06, yaw: 0.28 },
-  { x: 0.22, y: 0.26, z: 0.04, roll: -0.14, pitch: -0.05, yaw: 0.04 },
-  { x: 1.46, y: -0.16, z: -0.24, roll: -0.34, pitch: -0.08, yaw: -0.26 },
+  { x: -1.72, y: -0.22, z: 0.48, roll: 0.28, pitch: -0.06, yaw: 0.30 },
+  { x: -0.52, y: 0.14, z: 0.16, roll: 0.08, pitch: -0.05, yaw: 0.12 },
+  { x: 0.68, y: 0.24, z: -0.06, roll: -0.10, pitch: -0.05, yaw: -0.08 },
+  { x: 1.88, y: -0.18, z: -0.28, roll: -0.30, pitch: -0.08, yaw: -0.26 },
 ] as const
 
 const lightColors = {
+  RuPay: '#2dd4bf',
   Visa: '#64a2ff',
   Mastercard: '#f5a578',
   'American Express': '#9ec8ff',
@@ -241,7 +244,7 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
   let disposed = false
   let contextLost = false
   let visible = true
-  let selected: Network = 'American Express'
+  let selected: Network = 'RuPay'
   let hovered: Network | null = null
   let back = false
   let yawOffset = 0
@@ -324,11 +327,12 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
 
   function render(time: number) {
     frame = 0
+    if (!visible || disposed || contextLost) return
     if (sizePending) {
       applySize()
       sizePending = false
     }
-    const reduced = reduceMotion.matches || lowPower
+    const reduced = reduceMotion.matches || lowPower || !resolveQualityProfile(getSavedQualityTier(), host.clientWidth || 1280, reduceMotion.matches).allowAmbientLoop
     if (!introStart) introStart = time
     if (reduced || time - introStart >= 1800) introFinished = true
     const dt = Math.min(0.045, (time - (lastTime || time - 16)) / 1000)
@@ -353,7 +357,7 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
       const pose = arrivalOffsets[i]
       const spread = reduced ? 0 : scroll * 0.65
       const compact = camera.aspect < 1.45 ? 0.92 : 1
-      const x = (pose.x + (i - 1) * spread) * compact
+      const x = (pose.x + (i - 1.5) * spread) * compact
       const drift = reduced ? 0 : Math.sin(time / 1800 + i * 1.9) * 0.065
       const progress = introFinished ? 1 : MathUtils.clamp((time - introStart - i * 110) / 1350, 0, 1)
       const rise = 1 - (1 - progress) ** 3
@@ -369,7 +373,7 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
       group.rotation.y = MathUtils.lerp(group.rotation.y, pose.yaw + selectedYaw + parallax, smooth)
       const selectedTilt = network === selected ? tiltOffset : 0
       group.rotation.x = MathUtils.lerp(group.rotation.x, pose.pitch + selectedTilt - (active ? easedPointer.y * 0.14 : 0), smooth)
-      group.rotation.z = MathUtils.lerp(group.rotation.z, MathUtils.lerp(pose.roll, -0.14, inspection) + (1 - rise) * 0.25 + (i - 1) * scroll * 0.15, smooth)
+      group.rotation.z = MathUtils.lerp(group.rotation.z, MathUtils.lerp(pose.roll, -0.14, inspection) + (1 - rise) * 0.25 + (i - 1.5) * scroll * 0.15, smooth)
 
       face.envMapIntensity = MathUtils.lerp(face.envMapIntensity, active ? 1.48 : 1.08, smooth)
       shadow.position.x = group.position.x
@@ -427,13 +431,15 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
     if (!width || !height) return
     camera.aspect = width / height
     const panoramic = camera.aspect >= 1.42
-    const horizontalSpan = panoramic ? 10.9 : 5.75
-    cameraOffset = panoramic ? -2.55 : 0
-    cameraDistance = Math.max(5.8, horizontalSpan / (2 * Math.tan(MathUtils.degToRad(18)) * camera.aspect))
+    const horizontalSpan = panoramic ? 12.2 : 6.45
+    cameraOffset = panoramic ? -2.75 : 0
+    cameraDistance = Math.max(6.2, horizontalSpan / (2 * Math.tan(MathUtils.degToRad(18)) * camera.aspect))
     if (!didRender) camera.position.set(cameraOffset, 0.96, cameraDistance)
     camera.lookAt(cameraOffset, -0.12, 0)
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 600 ? 1.25 : 1.6) * quality)
+    const profile = resolveQualityProfile(getSavedQualityTier(), width, reduceMotion.matches)
+    renderer.shadowMap.enabled = profile.shadows
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxDpr) * quality)
     renderer.setSize(width, height, false)
   }
 
@@ -442,6 +448,10 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
     visible = rect.bottom > 0 && rect.top < window.innerHeight
     scroll = MathUtils.clamp(-rect.top / Math.max(1, host.clientHeight), 0, 1)
     if (visible) schedule()
+    else if (frame) {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
   }
 
   function projectPointer(event: PointerEvent) {
@@ -559,6 +569,7 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
   renderer.domElement.addEventListener('webglcontextrestored', restoreContext)
   window.addEventListener('scroll', scrollStudio, { passive: true })
   document.addEventListener('visibilitychange', changeVisibility)
+  document.addEventListener('swipeiq:quality-change', resize)
   reduceMotion.addEventListener('change', schedule)
   const dimensions = new ResizeObserver(resize)
   dimensions.observe(host)
@@ -585,6 +596,7 @@ export function createStudio(host: HTMLElement, events: StudioEvents): StudioCon
     visibility.disconnect()
     reduceMotion.removeEventListener('change', schedule)
     document.removeEventListener('visibilitychange', changeVisibility)
+    document.removeEventListener('swipeiq:quality-change', resize)
     window.removeEventListener('scroll', scrollStudio)
     host.removeEventListener('pointerdown', pointerDown)
     host.removeEventListener('pointermove', pointerMove)

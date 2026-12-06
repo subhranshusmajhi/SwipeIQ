@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { RibbonMood, RibbonStageControls } from './ribbonSculpture'
 
 const moods: ReadonlyArray<{ id: RibbonMood; label: string; description: string }> = [
+  { id: 'emerald', label: 'Emerald UPI', description: 'Iridescent teal and cyan highlights mirror India’s instant RuPay & UPI payment rails.' },
   { id: 'spectrum', label: 'Obsidian Spectrum', description: 'Thin-film interference sweeps champagne gold, violet and cyan across dark liquid metal.' },
-  { id: 'champagne', label: 'Champagne Gold', description: 'Warm amber highlights glide along sculpted bevels with magenta rim reflections.' },
+  { id: 'champagne', label: 'Champagne Gold', description: 'Warm amber highlights glide along sculpted bevels with copper rim reflections.' },
   { id: 'sapphire', label: 'Sapphire Prism', description: 'Cool cyan and deep indigo reflections trace the folded crests in real time.' },
 ]
 
 export function IridescentShowcase() {
   const stageRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<RibbonStageControls | null>(null)
-  const [mood, setMood] = useState<RibbonMood>('spectrum')
+  const [mood, setMood] = useState<RibbonMood>('emerald')
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export function IridescentShowcase() {
         controlsRef.current = createRibbonStage(host, (active) => {
           if (!cancelled) setReady(active)
         })
+        controlsRef.current?.setMood('emerald')
       }).catch(() => {
         if (!cancelled) setReady(false)
       })
@@ -52,10 +54,10 @@ export function IridescentShowcase() {
       </div>
       <div className="container ribbon-layout">
         <div className="ribbon-copy">
-          <p className="eyebrow">Scene II · Dynamic materials</p>
-          <h2 id="ribbon-heading" className="section-title">Liquid light.<br />Three identities.</h2>
+          <p className="eyebrow">Scene 02 · Liquid-metal materials</p>
+          <h2 id="ribbon-heading" className="section-title">Liquid light.<br />Four payment rails.</h2>
           <p className="ribbon-lead">
-            As the networks separate, each finish reveals how thin-film iridescence and directional studio light interact with real metallic geometry.
+            As India’s four card networks diverge—from domestic RuPay-on-UPI to global travel lines—each environment shifts to reflect its architecture.
           </p>
           <div className="ribbon-moods" role="group" aria-label="Lighting spectrum presets">
             {moods.map((item) => (

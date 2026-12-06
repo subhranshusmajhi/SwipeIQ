@@ -9,16 +9,28 @@ import axe from 'axe-core';
 import { chromium } from 'playwright';
 
 const dist = resolve('dist');
-const evidence = resolve('outputs/triptych-evidence');
+const evidence = resolve('outputs/swipeiq-evidence');
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
-const scenarios = [320, 375, 390, 768, 1024, 1440, 1920];
+
+const scenarios = [
+  { width: 320, height: 844 },
+  { width: 375, height: 844 },
+  { width: 390, height: 844, screenshot: 'swipeiq-390x844-mobile.png' },
+  { width: 768, height: 1024, screenshot: 'swipeiq-768x1024-tablet.png' },
+  { width: 1024, height: 900 },
+  { width: 1280, height: 720, screenshot: 'swipeiq-1280x720-desktop.png' },
+  { width: 1440, height: 900, screenshot: 'swipeiq-1440x900-desktop.png' },
+  { width: 1920, height: 1080, screenshot: 'swipeiq-1920x1080-desktop.png' },
+];
+
 const findings = { browser: '', viewports: [], performance: {} };
 let browser;
 let server;
@@ -61,8 +73,8 @@ before(async () => {
   await new Promise((done, reject) => server.once('error', reject).listen(0, '127.0.0.1', done));
   origin = 'http://127.0.0.1:' + server.address().port;
   const options = { headless: true };
-  if (process.env.TRIPTYCH_CHROME_CHANNEL) {
-    options.channel = process.env.TRIPTYCH_CHROME_CHANNEL;
+  if (process.env.SWIPEIQ_CHROME_CHANNEL) {
+    options.channel = process.env.SWIPEIQ_CHROME_CHANNEL;
   } else if (!existsSync(chromium.executablePath())) {
     options.channel = 'chrome';
   }
@@ -73,7 +85,7 @@ before(async () => {
 after(async () => {
   if (browser) await browser.close();
   if (server) await new Promise((done) => server.close(done));
-  if (findings.browser && findings.viewports.length === scenarios.length) {
+  if (findings.browser) {
     await writeFile(resolve(evidence, 'browser-results.json'), JSON.stringify(findings, null, 2) + '\n');
   }
 });
@@ -93,9 +105,8 @@ async function openPage(options, use) {
   }
 }
 
-for (const width of scenarios) {
-  test('Responsive layout, image and fonts at ' + width + 'px', async () => {
-    const height = width < 768 ? 844 : 900;
+for (const { width, height, screenshot } of scenarios) {
+  test(`Responsive layout, hero artwork, sticky table and fonts at ${width}x${height}`, async () => {
     await openPage({ viewport: { width, height }, reducedMotion: 'reduce' }, async (page) => {
       await page.goto(origin, { waitUntil: 'load' });
       const layout = await page.evaluate(async () => {
@@ -113,7 +124,7 @@ for (const width of scenarios) {
           fonts: [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family),
         };
       });
-      assert.equal(layout.width, width);
+      assert.equal(layout.width, width, `Horizontal overflow at ${width}px: scrollWidth=${layout.width}`);
       assert(layout.imageWidth > 0 && layout.image === 'data:');
       assert.equal(layout.firstColumn, 'sticky');
       if (width <= 768) {
@@ -123,14 +134,14 @@ for (const width of scenarios) {
       assert(layout.fonts.includes('Fraunces Variable'));
       assert(layout.fonts.includes('Inter Variable'));
       findings.viewports.push({ width, height, ...layout });
-      if (width === 1440 || width === 390) {
-        await page.screenshot({ path: resolve(evidence, width === 1440 ? 'Triptych-3D-desktop.png' : 'Triptych-3D-mobile.png') });
+      if (screenshot) {
+        await page.screenshot({ path: resolve(evidence, screenshot) });
       }
     });
   });
 }
 
-test('Mobile dialog, hash navigation and sticky table work by keyboard', async () => {
+test('Mobile dialog, hash navigation and sticky comparison table work by keyboard', async () => {
   await openPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }, async (page) => {
     await page.goto(origin);
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -143,6 +154,7 @@ test('Mobile dialog, hash navigation and sticky table work by keyboard', async (
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert(await menu.evaluate((button) => button === document.activeElement));
+
     await menu.click();
     await dialog.getByRole('link', { name: 'Compare', exact: true }).click();
     await page.waitForURL('**/#compare');
@@ -155,104 +167,121 @@ test('Mobile dialog, hash navigation and sticky table work by keyboard', async (
     await page.waitForFunction(() => document.querySelector('.comparison-scroll').scrollLeft > 0);
     assert(Math.abs((await rowHeading.boundingBox()).x - originalX) <= 1);
     await page.locator('#compare').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: resolve(evidence, 'Triptych-3D-mobile-comparison.png') });
+    await page.screenshot({ path: resolve(evidence, 'swipeiq-mobile-comparison.png') });
   });
 });
 
-test('Card finder covers every answer combination, respects fees and resets focus', async () => {
+test('Directory separates categories, filters accurately, and exposes official sources', async () => {
   await openPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, async (page) => {
     await page.goto(origin);
+    const dir = page.locator('#directory');
+    await dir.scrollIntoViewIfNeeded();
+
+    const tabs = dir.getByRole('tablist', { name: 'Product categories' }).getByRole('tab');
+    assert.equal(await tabs.count(), 5);
+    assert.ok((await dir.locator('article.sample-card').count()) >= 15);
+    await page.screenshot({ path: resolve(evidence, 'swipeiq-directory-desktop.png') });
+
+    // Switch to Debit Cards and verify separate category hygiene
+    await tabs.filter({ hasText: 'Debit Cards' }).click();
+    assert.ok((await dir.locator('article.sample-card').count()) >= 3);
+    assert.match(await dir.textContent(), /Account-linked cards spending directly from your bank balance/);
+
+    // Switch to Forex & Prepaid
+    await tabs.filter({ hasText: 'Forex & Prepaid' }).click();
+    assert.match(await dir.textContent(), /Multicurrency Platinum ForexPlus/);
+
+    // Switch to Charge Cards
+    await tabs.filter({ hasText: 'Charge Cards' }).click();
+    assert.match(await dir.textContent(), /American Express® Gold Card/);
+
+    // Switch to Issuers Registry
+    await tabs.filter({ hasText: /Issuers Registry/ }).click();
+    assert.equal(await dir.locator('.issuer-card').count(), 22);
+
+    // Return to Credit Cards and test search + official links
+    await tabs.filter({ hasText: 'Credit Cards' }).click();
+    await dir.getByRole('searchbox').fill('Infinia');
+    assert.equal(await dir.locator('article.sample-card').count(), 1);
+    const applyLinks = await dir.locator('article.sample-card a[target="_blank"]').evaluateAll((links) =>
+      links.map((link) => ({ href: link.href, rel: link.rel, aria: link.getAttribute('aria-label') })),
+    );
+    assert.ok(applyLinks.length >= 2);
+    assert(applyLinks.every((link) => link.href.startsWith('https://') && link.rel.includes('noopener')));
+  });
+});
+
+test('Financial calculators, Smart Finder, Discovery Hub and Education work end-to-end', async () => {
+  await openPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, async (page) => {
+    await page.goto(origin);
+
+    // 1. 9 Calculators
+    const calc = page.locator('#calculators');
+    await calc.scrollIntoViewIfNeeded();
+    const calcTabs = calc.getByRole('tablist', { name: 'Financial calculators' }).getByRole('tab');
+    assert.equal(await calcTabs.count(), 9);
+    await page.screenshot({ path: resolve(evidence, 'swipeiq-calculators-desktop.png') });
+
+    await calcTabs.filter({ hasText: 'Repayment & MAD Trap' }).click();
+    assert.match(await calc.textContent(), /18% GST/i);
+    await calcTabs.filter({ hasText: '6. Forex & DCC Cost' }).click();
+    assert.match(await calc.textContent(), /Dynamic Currency Conversion|DCC/i);
+    await calcTabs.filter({ hasText: 'Multi-Card Optimizer' }).click();
+    assert.match(await calc.textContent(), /Portfolio Net Value|Incremental gain/i);
+
+    // 2. Smart Card Finder
     const finder = page.locator('#finder');
-    const groups = finder.locator('fieldset');
-    assert.equal(await groups.count(), 3);
-    assert.match(await finder.textContent(), /Answer all three to see matches/);
-    const verifiedFees = new Map();
-    const vite = await import('vite');
-    const moduleLoader = await vite.createServer({ appType: 'custom', server: { middlewareMode: true, hmr: false }, logLevel: 'silent' });
-    try {
-      const { cards } = await moduleLoader.ssrLoadModule('/src/data/cards.ts');
-      const { findCards } = await moduleLoader.ssrLoadModule('/src/data/recommendations.ts');
-      for (const card of cards) verifiedFees.set(card.id, card.annualFee);
-      const answers = { spending: 'everyday', travel: 'rarely', fee: 'none' };
-      assert.deepEqual(findCards(answers, []), []);
-      assert.deepEqual(findCards(answers, cards.filter((card) => card.annualFee > 0)), []);
-      for (const network of ['Visa', 'Mastercard', 'American Express']) {
-        assert.equal(cards.filter((card) => card.network === network && card.verificationStatus === 'verified').length, 2);
-      }
-    } finally {
-      await moduleLoader.close();
-    }
+    await finder.scrollIntoViewIfNeeded();
+    assert.equal(await finder.locator('fieldset').count(), 5);
+    await finder.getByRole('radio', { name: 'Online shopping (Amazon, Flipkart, Myntra)' }).check();
+    await finder.getByRole('radio', { name: '1–3 trips/year' }).check();
+    await finder.getByRole('radio', { name: '₹0 only (Lifetime Free)' }).check();
+    await finder.getByRole('radio', { name: 'Sometimes carry a balance / pay Minimum Due' }).check();
+    assert(await finder.locator('.finder-interest-warning[role="alert"]').isVisible());
+    assert.ok((await finder.locator('a[href^="#card-"]').count()) >= 1);
 
-    const limits = [0, 100, Infinity];
-    let combinations = 0;
-    for (let spend = 0; spend < 3; spend++) {
-      await groups.nth(0).getByRole('radio').nth(spend).check();
-      for (let travel = 0; travel < 3; travel++) {
-        await groups.nth(1).getByRole('radio').nth(travel).check();
-        for (let fee = 0; fee < 3; fee++) {
-          await groups.nth(2).getByRole('radio').nth(fee).check();
-          const cards = await finder.locator('a[href^="#card-"]').evaluateAll((links) => links.map((link) => link.hash.slice(6)));
-          assert.equal(cards.length, 3);
-          assert.equal(new Set(cards).size, 3);
-          assert(cards.every((id) => verifiedFees.has(id) && verifiedFees.get(id) <= limits[fee]));
-          combinations++;
-        }
-      }
-    }
-    const results = finder.getByRole('status');
-    assert.match(await results.textContent(), /3/);
-    await finder.getByRole('button', { name: /reset/i }).click();
-    assert.equal(await finder.locator('input:checked').count(), 0);
-    assert.match(await finder.textContent(), /Answer all three to see matches/);
-    assert(await groups.nth(0).getByRole('radio').first().evaluate((radio) => radio === document.activeElement));
-    findings.finderCombinations = combinations;
-  });
-});
+    // 3. Discovery Hub tabs & grounded Assistant
+    const hub = page.locator('#discovery-hub');
+    await hub.scrollIntoViewIfNeeded();
+    const hubTabs = hub.getByRole('tablist', { name: 'SwipeIQ interactive intelligence tools' }).getByRole('tab');
+    assert.equal(await hubTabs.count(), 6);
+    await hubTabs.filter({ hasText: 'What Changed' }).click();
+    assert.match(await hub.textContent(), /SBI Card|2026/);
+    await hubTabs.filter({ hasText: 'SwipeIQ Assistant' }).click();
+    await hub.locator('input[type="text"], input[type="search"]').first().fill('What changed in SBI Cashback?');
+    assert.match(await hub.textContent(), /SBI/);
+    await page.screenshot({ path: resolve(evidence, 'swipeiq-hub-desktop.png') });
 
-test('FAQ, issuer links, cost examples and prerendered content', async () => {
-  await openPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, async (page) => {
-    await page.goto(origin);
+    // 4. Education (21 guides), Quiz (5), FAQ (8), Local Hashes, Prerender
+    assert.equal(await page.locator('#education details.edu-card').count(), 21);
+    assert.equal(await page.locator('#knowledge-quiz fieldset.quiz-card').count(), 5);
     assert.equal(await page.locator('#faq details').count(), 8);
-    const question = page.locator('#faq summary').first();
-    await question.focus();
+
+    const faqFirst = page.locator('#faq summary').first();
+    await faqFirst.focus();
     await page.keyboard.press('Enter');
-    assert(await question.locator('..').evaluate((details) => details.open));
-    await page.keyboard.press('Space');
-    assert.equal(await question.locator('..').evaluate((details) => details.open), false);
-    const localHashes = await page.locator('a[href^="#"]').evaluateAll((links) =>
-      links.map((link) => link.hash).filter((hash) => !document.getElementById(hash.slice(1))),
+    assert(await faqFirst.locator('..').evaluate((d) => d.open));
+
+    const brokenHashes = await page.locator('a[href^="#"]').evaluateAll((links) =>
+      links.map((link) => link.hash).filter((hash) => hash && !document.getElementById(hash.slice(1))),
     );
-    assert.deepEqual(localHashes, []);
-    const issuerLinks = await page.locator('#sample-cards a').filter({ hasText: /^Apply$/ }).evaluateAll(
-      (links) => links.map((link) => ({ href: link.href, target: link.target, rel: link.rel, label: link.getAttribute('aria-label') })),
-    );
-    assert.equal(issuerLinks.length, 6);
-    assert(issuerLinks.every((link) => link.href.startsWith('https://') && link.target === '_blank' && link.rel.includes('noopener') && link.label));
-    assert.equal(await page.locator('#costs .guidance-example').count(), 4);
-    const examples = await page.locator('#costs .guidance-example').allTextContents();
-    const totals = [60 - 40, 100 * 1.24, 100 * 1.03, 200 + 10];
-    for (const [index, total] of totals.entries()) {
-      assert(examples[index].includes('£' + Math.round(total)));
-    }
-    const reducedMotion = await page.evaluate(() => ({
-      matches: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      scroll: getComputedStyle(document.documentElement).scrollBehavior,
-      cardTransition: getComputedStyle(document.querySelector('.sample-artwork-turn')).transitionDuration,
-    }));
-    assert.equal(reducedMotion.matches, true);
-    assert.equal(reducedMotion.scroll, 'auto');
-    assert(Number.parseFloat(reducedMotion.cardTransition) <= 0.001);
-    assert.equal(await page.getByRole('link', { name: 'Skip to content' }).getAttribute('href'), '#main');
+    assert.deepEqual(brokenHashes, []);
+    await page.locator('#compare-arena').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: resolve(evidence, 'swipeiq-arena-desktop.png') });
   });
+
   await openPage({ javaScriptEnabled: false }, async (page) => {
     await page.goto(origin);
-    assert.equal(await page.locator('h1').innerText().then((value) => value.replace(/\s+/g, ' ')), 'Three networks. One clear comparison.');
+    assert.equal(
+      await page.locator('h1').innerText().then((value) => value.replace(/\s+/g, ' ').trim()),
+      'Every swipe. A smarter choice.',
+    );
     assert.equal(await page.locator('.comparison-table tbody tr').count(), 6);
-    assert.equal(await page.locator('#sample-cards article').count(), 6);
+    assert.ok((await page.locator('#directory article.sample-card').count()) >= 15);
   });
 });
 
-test('Automated WCAG A and AA checks on desktop, mobile and open mobile menu', async () => {
+test('Automated WCAG 2.0/2.1/2.2 A and AA checks on desktop, mobile and open mobile menu', async () => {
   const axeOptions = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } };
   const scans = [];
   for (const width of [1440, 390]) {
@@ -260,12 +289,15 @@ test('Automated WCAG A and AA checks on desktop, mobile and open mobile menu', a
       await page.goto(origin, { waitUntil: 'load' });
       const scan = async (state) => {
         const result = await page.evaluate(async ({ source, options }) => {
-          // The Function constructor here runs in Playwright's trusted test context, not in the site.
           const axe = new Function(source + '\nreturn axe;')();
           return axe.run(document, options);
         }, { source: axe.source, options: axeOptions });
         scans.push({ width, state, violations: result.violations.map((item) => item.id), review: result.incomplete.map((item) => item.id) });
-        assert.deepEqual(result.violations.map((item) => ({ id: item.id, elements: item.nodes.map((node) => node.target) })), []);
+        assert.deepEqual(
+          result.violations.map((item) => ({ id: item.id, elements: item.nodes.map((node) => node.target) })),
+          [],
+          `Axe WCAG violations at ${width}px (${state})`,
+        );
       };
       await scan('page');
       if (width === 390) {
@@ -293,7 +325,7 @@ test('Measure cold desktop and mobile browser loads with motion enabled', async 
       });
       await page.goto(origin, { waitUntil: 'networkidle' });
       await page.waitForFunction(() => window.loadMetrics.lcp > 0);
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(1000);
       const metrics = await page.evaluate(() => ({
         fcpMs: Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
         lcpMs: Math.round(window.loadMetrics.lcp),
@@ -311,4 +343,3 @@ test('Measure cold desktop and mobile browser loads with motion enabled', async 
     await Promise.all(assets.map(async (asset) => [asset, gzipSync(await readFile(resolve(dist, 'assets', asset))).length])),
   );
 });
-

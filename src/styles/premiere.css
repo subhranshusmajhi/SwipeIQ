@@ -117,6 +117,12 @@
   color: var(--chapter-ink);
   border-block-start: 1px solid var(--chapter-stroke);
 }
+.network-chapter[data-network="RuPay"] {
+  --chapter-accent: #5eead4;
+  --chapter-muted: #cce9e5;
+  --chapter-stroke: rgba(94, 234, 212, 0.28);
+  background: radial-gradient(ellipse at 78% 38%, #0f4d47 0%, transparent 64%), #07191a;
+}
 .network-chapter[data-network="Visa"] {
   background: radial-gradient(ellipse at 80% 43%, #1d4282 0%, transparent 62%), #0c1428;
 }
@@ -164,6 +170,12 @@
 .network-inspect:focus-visible, .network-chapter a:focus-visible { outline-color: var(--chapter-accent); }
 .network-chapter-art { position: relative; min-height: clamp(260px, 32vw, 470px); isolation: isolate; display: grid; place-items: center; perspective: 950px; }
 .network-scaffold { position: absolute; z-index: -1; inset: 2% 3%; border: 1px solid var(--chapter-stroke); }
+.network-chapter[data-network="RuPay"] .network-scaffold {
+  border-radius: 28px;
+  background: repeating-radial-gradient(circle at 75% 25%, transparent 0 18px, rgba(94, 234, 212, 0.16) 19px, transparent 21px 38px),
+    linear-gradient(145deg, rgba(20, 184, 166, 0.25), rgba(14, 116, 144, 0.2) 55%, #06181a);
+  box-shadow: 24px 32px 72px rgba(4, 24, 26, 0.72);
+}
 .network-chapter[data-network="Visa"] .network-scaffold {
   transform: skewY(-10deg) rotate(-7deg);
   background: repeating-linear-gradient(90deg, transparent 0 22%, rgba(164, 199, 243, 0.22) 23%, rgba(172, 191, 255, 0.08) 23.6%, transparent 24.7% 31%),
@@ -448,14 +460,15 @@
   max-width: 565px;
 }
 .convergence-art img {
-  width: 33%;
+  width: 26%;
   height: auto;
   filter: drop-shadow(11px 25px 22px #090713);
   border-radius: 12px;
 }
-.convergence-art img:first-child { transform: translateX(13%) rotate(-12deg); }
-.convergence-art img:nth-child(2) { z-index: 1; transform: translateY(-12%); }
-.convergence-art img:last-child { transform: translateX(-13%) rotate(12deg); }
+.convergence-art img:nth-child(1) { transform: translateX(18%) rotate(-15deg); }
+.convergence-art img:nth-child(2) { z-index: 1; transform: translate(6%, -10%) rotate(-5deg); }
+.convergence-art img:nth-child(3) { z-index: 2; transform: translate(-6%, -10%) rotate(5deg); }
+.convergence-art img:nth-child(4) { transform: translateX(-18%) rotate(15deg); }
 
 /* SCENE 7 — PAYMENT AUTHORISATION & SETTLEMENT FLOW */
 .how-it-works { background: radial-gradient(ellipse at 85% 12%, #442d48, transparent 58%), #171525; }

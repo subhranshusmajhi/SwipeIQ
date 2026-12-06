@@ -90,7 +90,7 @@ main:focus {
   z-index: 200;
   inset: 12px auto auto 12px;
   padding: 12px 18px;
-  transform: translateY(-150%);
+  transform: translateY(-300%);
   color: var(--bg);
   background: var(--accent);
 }
@@ -212,10 +212,14 @@ main:focus {
 
 .comparison-table th,
 .comparison-table td {
-  width: 25%;
-  padding: 17px 19px;
+  width: 19%;
+  padding: 17px 16px;
   border-block-end: 1px solid var(--line);
   vertical-align: top;
+}
+
+.comparison-table tr > :first-child {
+  width: 24%;
 }
 
 .comparison-table thead th {

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" width="520" height="128">
+  <defs>
+    <linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+    <linearGradient id="w2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93C5FD"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
+    <linearGradient id="w3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+  </defs>
+  <path d="M10 18 28 10 33 20 15 28Z" fill="url(#w1)"/>
+  <path d="M17 31 38 21.5 43 31.5 22 41Z" fill="url(#w2)"/>
+  <path d="M24 44.5 47 34 52 44 29 54.5Z" fill="url(#w3)"/>
+  <circle cx="48" cy="15.5" r="4.5" fill="#5EEAD4"/>
+  <text x="68" y="42" fill="#F8FAFC" font-family="Georgia, serif" font-size="34" font-weight="600" letter-spacing="-0.5">Swipe<tspan fill="#5EEAD4">IQ</tspan></text>
+</svg>

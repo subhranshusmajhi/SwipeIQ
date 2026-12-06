@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Network } from '../data/cards'
+import type { Network } from '../data/types'
 import { formation } from './cardArt'
 import { NetworkIdentity } from './NetworkIdentity'
 import type { PaymentFlowScene } from './paymentFlowScene'
@@ -7,38 +7,38 @@ import type { PaymentFlowScene } from './paymentFlowScene'
 const roles = [
   {
     name: 'Cardholder',
-    title: 'You initiate the purchase',
-    request: 'You tap, insert or enter a card at checkout. The terminal or gateway captures tokenised card credentials.',
-    response: 'You see approval or decline at checkout and a receipt is generated.',
-    settlement: 'The transaction appears as pending, then posts to your statement once cleared.',
+    title: 'You tap, swipe or scan UPI QR',
+    request: 'You tap NFC (PIN-free up to ₹5,000), enter tokenized card details, or scan a merchant QR with a linked RuPay credit card using your UPI PIN.',
+    response: 'Checkout displays instant approval or decline based on issuer risk & limit checks.',
+    settlement: 'The spend appears as pending, then posts to your monthly statement cycle.',
   },
   {
     name: 'Merchant',
     title: 'The merchant requests authorisation',
-    request: 'The merchant’s checkout sends an authorisation message and transaction amount to its payment provider.',
-    response: 'The merchant receives the decision and releases the goods or service.',
-    settlement: 'At batch close, the merchant submits captured transactions for clearing and receives funds minus merchant service charges.',
+    request: 'The merchant PoS, gateway, or BharatQR/UPI app sends the amount and Merchant Category Code (MCC) to its acquiring bank.',
+    response: 'Merchant receives approval and completes your order or dine-in bill.',
+    settlement: 'At batch close, captured funds are credited minus applicable MDR (0% up to ₹2,000 for eligible small merchants on RuPay-on-UPI).',
   },
   {
     name: 'Acquirer',
-    title: 'The acquirer routes to the scheme',
-    request: 'The merchant’s acquiring bank packages the message and forwards it to the relevant payment network.',
-    response: 'The acquirer relays the issuer’s cryptogram and response code back to the merchant.',
-    settlement: 'During clearing, the acquirer receives net funds from the issuer via network settlement and credits the merchant.',
+    title: 'Acquiring bank routes the transaction',
+    request: 'The merchant’s acquirer packages the ISO-8583 / UPI switch payload and forwards it to NPCI (RuPay/UPI), Visa, Mastercard, or Amex.',
+    response: 'Relays the cryptogram and authorisation code back to the merchant terminal.',
+    settlement: 'Receives net settlement from the issuing bank via the payment scheme.',
   },
   {
     name: 'Network',
-    title: 'The payment network switches & clears',
-    request: 'The scheme identifies the issuing bank from the BIN, runs network fraud scoring and routes the request.',
-    response: 'The scheme returns the issuer’s decision to the acquirer in milliseconds.',
-    settlement: 'Separate from real-time authorisation, the scheme nets clearing files across participating banks and coordinates settlement.',
+    title: 'NPCI / Card Scheme switches & clears',
+    request: 'Identifies the issuing bank via BIN/VPA, applies network fraud scoring, and routes the real-time authorisation.',
+    response: 'Returns the issuer’s decision in milliseconds.',
+    settlement: 'Separately nets clearing files across participating Indian & global banks for settlement.',
   },
   {
     name: 'Issuer',
-    title: 'The issuer authorises & settles',
-    request: 'Your card issuer verifies PIN/cryptogram, available balance or credit limit and risk controls before deciding.',
-    response: 'The issuer issues an authorisation code (or decline) back through the network.',
-    settlement: 'The issuer posts the charge to your card account and settles the net funds (less interchange) with the acquirer.',
+    title: 'Your RBI-regulated bank authorises',
+    request: 'Your issuing bank verifies PIN/cryptogram, available credit limit (or savings balance for debit), and 24h RuPay UPI cooling limits.',
+    response: 'Approves or declines and posts the transaction; applies MCC-based rewards or exclusions.',
+    settlement: 'Pays net funds (less interchange) to the acquirer and bills you on your statement date.',
   },
 ] as const
 
@@ -46,7 +46,7 @@ export function PaymentFlow() {
   const [step, setStep] = useState(0)
   const [returning, setReturning] = useState(false)
   const [phase, setPhase] = useState<'authorisation' | 'settlement'>('authorisation')
-  const [network, setNetwork] = useState<Network>('Visa')
+  const [network, setNetwork] = useState<Network>('RuPay')
   const [ready, setReady] = useState(false)
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<PaymentFlowScene | null>(null)
@@ -178,10 +178,7 @@ export function PaymentFlow() {
       </div>
 
       <p className="disclosure flow-note">
-        Authorisation happens in seconds at checkout; clearing and settlement take place later between acquiring and issuing banks. One institution can fill multiple roles.
-      </p>
-      <p className="network-source">
-        <a href="https://www.mastercard.com/us/en/for-the-world/prosperity/financial-inclusion-products-and-solutions/masteryourcard/resource-center/how-credit-card-transactions-work.html">Card transaction roles and authorisation</a>
+        Authorisation occurs in milliseconds at checkout or UPI QR scan; clearing and settlement occur later between acquiring and issuing banks.
       </p>
     </div>
   )

@@ -11,14 +11,17 @@ export function Experience() {
     const sectionById = new Map([
       ['top', 'discovery'],
       ['iridescence', 'iridescence'],
-      ['networks', 'networks'],
       ['holographic-studio', 'holographic'],
-      ['connectivity', 'connectivity'],
+      ['networks', 'networks'],
       ['payment-flow', 'flow'],
+      ['directory', 'finder'],
+      ['costs', 'compare'],
       ['compare', 'compare'],
-      ['lab', 'compare'],
+      ['calculators', 'compare'],
       ['finder', 'finder'],
-      ['sample-cards', 'finder'],
+      ['discovery-hub', 'finder'],
+      ['connectivity', 'connectivity'],
+      ['education', 'flow'],
       ['convergence', 'closing'],
     ])
 
@@ -66,23 +69,23 @@ export function Experience() {
       const convergence = document.querySelector<HTMLElement>('#convergence .convergence-art')
       if (convergence) {
         const imgs = convergence.querySelectorAll('img')
-        if (imgs.length === 3) {
+        if (imgs.length === 4) {
           gsap.fromTo(
             imgs[0],
-            { xPercent: 18, rotate: -16 },
+            { xPercent: 18, rotate: -18 },
             {
               xPercent: 4,
-              rotate: -9,
+              rotate: -11,
               ease: 'none',
               scrollTrigger: { trigger: convergence, start: 'top bottom', end: 'center center', scrub: 0.7 },
             },
           )
           gsap.fromTo(
-            imgs[2],
-            { xPercent: -18, rotate: 16 },
+            imgs[3],
+            { xPercent: -18, rotate: 18 },
             {
               xPercent: -4,
-              rotate: 9,
+              rotate: 11,
               ease: 'none',
               scrollTrigger: { trigger: convergence, start: 'top bottom', end: 'center center', scrub: 0.7 },
             },

@@ -4,10 +4,11 @@ import {
   PlaneGeometry, Points, RingGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace,
   TextureLoader, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three'
-import type { Network } from '../data/cards'
+import type { Network } from '../data/types'
 
 export type GlobeEndpoint =
-  | 'London' | 'New York' | 'Singapore' | 'Sydney' | 'Tokyo' | 'Dubai'
+  | 'Mumbai' | 'Bengaluru' | 'Delhi NCR' | 'GIFT City'
+  | 'Singapore' | 'Dubai' | 'London' | 'New York' | 'Tokyo' | 'Sydney'
   | 'São Paulo' | 'Toronto' | 'Cape Town' | 'San Francisco'
 
 export type GlobeMode = 'corridors' | 'telemetry' | 'hubs'
@@ -23,6 +24,10 @@ type Coordinates = readonly [longitude: number, latitude: number]
 type Route = readonly [GlobeEndpoint, GlobeEndpoint]
 
 const coordinates: Record<GlobeEndpoint, Coordinates> = {
+  Mumbai: [72.88, 19.08],
+  Bengaluru: [77.59, 12.97],
+  'Delhi NCR': [77.21, 28.61],
+  'GIFT City': [72.68, 23.16],
   London: [-0.13, 51.5],
   'New York': [-74, 40.7],
   Singapore: [103.85, 1.35],
@@ -36,29 +41,37 @@ const coordinates: Record<GlobeEndpoint, Coordinates> = {
 }
 
 const scenarios: Record<Network, { routes: readonly Route[]; arc: string; rim: string; hub: string; yaw: number; tilt: number }> = {
+  RuPay: {
+    routes: [
+      ['Mumbai', 'Bengaluru'], ['Mumbai', 'Delhi NCR'], ['Mumbai', 'GIFT City'],
+      ['Bengaluru', 'Delhi NCR'], ['Mumbai', 'Dubai'], ['Bengaluru', 'Singapore'],
+      ['Mumbai', 'Singapore'], ['Delhi NCR', 'Dubai'],
+    ],
+    arc: '#2dd4bf', rim: '#0ea5e9', hub: '#fbbf24', yaw: -1.28, tilt: 0.34,
+  },
   Visa: {
     routes: [
-      ['New York', 'London'], ['London', 'Dubai'], ['London', 'Singapore'],
-      ['Dubai', 'Singapore'], ['Singapore', 'Tokyo'], ['Singapore', 'Sydney'],
-      ['New York', 'São Paulo'], ['San Francisco', 'Tokyo'], ['London', 'Toronto'],
+      ['Mumbai', 'London'], ['Mumbai', 'Singapore'], ['Bengaluru', 'San Francisco'],
+      ['New York', 'London'], ['London', 'Dubai'], ['Dubai', 'Singapore'],
+      ['Singapore', 'Tokyo'], ['Singapore', 'Sydney'],
     ],
-    arc: '#34e8ff', rim: '#278fff', hub: '#ff9c47', yaw: 0.14, tilt: 0.44,
+    arc: '#34e8ff', rim: '#278fff', hub: '#ff9c47', yaw: -1.15, tilt: 0.36,
   },
   Mastercard: {
     routes: [
-      ['Toronto', 'London'], ['New York', 'Toronto'], ['Toronto', 'São Paulo'],
-      ['London', 'São Paulo'], ['London', 'Cape Town'], ['São Paulo', 'Cape Town'],
-      ['Dubai', 'Cape Town'], ['London', 'Dubai'],
+      ['Mumbai', 'Dubai'], ['Delhi NCR', 'London'], ['Toronto', 'London'],
+      ['London', 'São Paulo'], ['London', 'Cape Town'], ['Dubai', 'Cape Town'],
+      ['Mumbai', 'Singapore'], ['New York', 'Toronto'],
     ],
-    arc: '#ff8a5c', rim: '#d9586a', hub: '#ffd58f', yaw: 0.62, tilt: 0.34,
+    arc: '#ff8a5c', rim: '#d9586a', hub: '#ffd58f', yaw: -0.75, tilt: 0.34,
   },
   'American Express': {
     routes: [
-      ['San Francisco', 'Tokyo'], ['Tokyo', 'Singapore'], ['Singapore', 'Sydney'],
-      ['Tokyo', 'Sydney'], ['Dubai', 'Tokyo'], ['Singapore', 'Dubai'],
-      ['New York', 'San Francisco'], ['New York', 'London'],
+      ['Mumbai', 'New York'], ['Delhi NCR', 'Tokyo'], ['San Francisco', 'Tokyo'],
+      ['Tokyo', 'Singapore'], ['Singapore', 'Sydney'], ['Dubai', 'Tokyo'],
+      ['Singapore', 'Dubai'], ['New York', 'London'],
     ],
-    arc: '#93e5ff', rim: '#7b8cff', hub: '#ffb066', yaw: -1.86, tilt: 0.31,
+    arc: '#93e5ff', rim: '#7b8cff', hub: '#ffb066', yaw: -1.56, tilt: 0.31,
   },
 }
 
@@ -137,7 +150,7 @@ export function createGlobe(host: HTMLElement, onAvailability: (ready: boolean) 
   const scene = new Scene()
   const globe = new Group()
   const controlsLayer = newHubLayer(host)
-  const start = scenarios.Visa
+  const start = scenarios.RuPay
   globe.rotation.set(start.tilt, start.yaw, -0.14)
   scene.add(globe)
 
@@ -154,15 +167,16 @@ export function createGlobe(host: HTMLElement, onAvailability: (ready: boolean) 
     hub: new Color(start.hub),
   }
 
+  const hostRect = host.getBoundingClientRect()
   let disposed = false
-  let visible = false
+  let visible = hostRect.bottom > 0 && hostRect.top < window.innerHeight && hostRect.width > 0
   let lost = false
   let notified = false
   let frame = 0
   let previous = 0
   let seconds = 0
   let dwell = 0
-  let active: Network = 'Visa'
+  let active: Network = 'RuPay'
   let mode: GlobeMode = 'corridors'
   let focused: GlobeEndpoint | null = null
   let activeHubs = new Set<GlobeEndpoint>(start.routes.flat())
@@ -174,7 +188,7 @@ export function createGlobe(host: HTMLElement, onAvailability: (ready: boolean) 
   let height = 1
   const desired = { yaw: start.yaw, tilt: start.tilt, zoom: 1, y: -0.22 }
   let pointer: { id: number; x: number; y: number } | null = null
-  let textureReady = false
+  let textureReady = true
 
   const texture = new TextureLoader().load(import.meta.env.BASE_URL + 'images/triptych-earth-night.webp',
     (map) => {
@@ -184,8 +198,9 @@ export function createGlobe(host: HTMLElement, onAvailability: (ready: boolean) 
     },
     undefined,
     () => {
-      onAvailability(false)
-      dispose()
+      // Keep rendering procedural ocean, arcs, and hubs even if night map fails
+      textureReady = true
+      schedule()
     },
   )
   texture.colorSpace = SRGBColorSpace
@@ -517,7 +532,8 @@ export function createGlobe(host: HTMLElement, onAvailability: (ready: boolean) 
     if (visible) schedule()
     else { cancelAnimationFrame(frame); frame = 0 }
   })
-  onscreen.observe(host)
+  onscreen.observe(host.parentElement ?? host)
+  schedule()
   const events = new AbortController()
   const { signal } = events
   canvas.addEventListener('pointerdown', pointerStart, { signal })

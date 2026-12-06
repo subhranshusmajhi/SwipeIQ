@@ -88,8 +88,14 @@
   display: flex;
 }
 
+body:has(.mobile-nav[open]) {
+  overflow: hidden;
+}
+
 .mobile-nav::backdrop {
   background: var(--bg);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .mobile-nav__links {
@@ -103,19 +109,15 @@
 .mobile-nav__links a {
   color: var(--text);
   border-top: 1px solid var(--line);
-  padding-block: 18px;
+  padding-block: 16px;
   font-family: var(--serif);
-  font-size: 29px;
+  font-size: 26px;
   line-height: 1.2;
   text-decoration: none;
 }
 
 .mobile-nav__links a:last-child {
   border-bottom: 1px solid var(--line);
-}
-
-body.triptych-menu-open {
-  overflow: hidden;
 }
 
 .hero {
@@ -325,7 +327,7 @@ body.triptych-menu-open {
   }
 }
 
-@media (max-width: 1024px) and (min-width: 768px) {
+@media (min-width: 1024px) and (max-width: 1180px) {
   .desktop-nav {
     gap: 12px;
     font-size: 13px;
@@ -338,7 +340,7 @@ body.triptych-menu-open {
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .desktop-nav {
     display: none;
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { networks, type Network } from '../data/cards'
+import { networks, type Network } from '../data/types'
 import { NetworkIdentity } from './NetworkIdentity'
 import type { GlobeControls, GlobeEndpoint, GlobeMode } from './globeScene'
 import '../styles/connectivity.css'
@@ -8,26 +8,32 @@ const zoomLevels = [0.8, 1, 1.14, 1.28] as const
 const modes: ReadonlyArray<{ id: GlobeMode; label: string }> = [
   { id: 'corridors', label: 'Corridors' },
   { id: 'telemetry', label: 'Orbital grid' },
-  { id: 'hubs', label: 'City hubs' },
+  { id: 'hubs', label: 'India & global hubs' },
 ]
 
 const scenarios: Record<Network, { title: string; plate: string; endpoints: readonly GlobeEndpoint[]; paths: readonly string[] }> = {
+  RuPay: {
+    title: 'Conceptual India UPI & RuPay corridors',
+    plate: 'triptych-earth-pacific.webp',
+    endpoints: ['Mumbai', 'Bengaluru', 'Delhi NCR', 'GIFT City', 'Singapore', 'Dubai'],
+    paths: ['M445 280Q465 310 472 340', 'M445 280Q470 230 472 220', 'M445 280Q390 250 355 245', 'M472 340Q515 335 555 375'],
+  },
   Visa: {
-    title: 'Conceptual trans-oceanic corridor map',
+    title: 'Conceptual India & global Visa corridors',
     plate: 'triptych-earth-disk.webp',
-    endpoints: ['London', 'New York', 'Dubai', 'Singapore', 'Tokyo', 'Sydney', 'São Paulo', 'San Francisco'],
+    endpoints: ['Mumbai', 'Bengaluru', 'Singapore', 'Dubai', 'London', 'New York', 'Tokyo', 'Sydney'],
     paths: ['M158 248Q265 100 386 258Q467 178 596 300', 'M158 248Q284 267 204 491', 'M386 258Q511 175 654 408', 'M386 258Q431 339 609 427'],
   },
   Mastercard: {
-    title: 'Conceptual Atlantic corridor map',
+    title: 'Conceptual India & Atlantic Mastercard corridors',
     plate: 'triptych-earth-atlantic.webp',
-    endpoints: ['Toronto', 'New York', 'London', 'São Paulo', 'Cape Town', 'Dubai'],
+    endpoints: ['Mumbai', 'Delhi NCR', 'Dubai', 'London', 'Toronto', 'New York', 'São Paulo', 'Cape Town'],
     paths: ['M173 237Q241 133 548 239', 'M187 251Q316 260 332 537', 'M548 239Q407 280 332 537', 'M332 537Q504 530 624 512'],
   },
   'American Express': {
-    title: 'Conceptual Asia-Pacific & Atlantic map',
+    title: 'Conceptual Asia-Pacific & global Amex map',
     plate: 'triptych-earth-pacific.webp',
-    endpoints: ['Tokyo', 'Singapore', 'Sydney', 'Dubai', 'San Francisco', 'New York', 'London'],
+    endpoints: ['Mumbai', 'Delhi NCR', 'Tokyo', 'Singapore', 'Sydney', 'Dubai', 'San Francisco', 'New York'],
     paths: ['M501 239Q402 129 230 335', 'M501 239Q612 333 566 525', 'M376 401Q476 368 566 525', 'M501 239Q651 139 737 282'],
   },
 }
@@ -59,7 +65,7 @@ function StaticGlobe({ network }: { network: Network }) {
 }
 
 export function Connectivity() {
-  const [network, setNetwork] = useState<Network>('Visa')
+  const [network, setNetwork] = useState<Network>('RuPay')
   const [mode, setMode] = useState<GlobeMode>('corridors')
   const [zoomIndex, setZoomIndex] = useState(1)
   const [ready, setReady] = useState(false)
@@ -93,8 +99,8 @@ export function Connectivity() {
       }).catch(() => {
         if (!cancelled) setReady(false)
       })
-    }, { threshold: 0.15 })
-    observer.observe(element)
+    }, { threshold: 0.01 })
+    observer.observe(element.parentElement ?? element)
     return () => {
       cancelled = true
       observer.disconnect()
@@ -119,10 +125,10 @@ export function Connectivity() {
     <section id="connectivity" className="section connectivity" data-network={network} aria-labelledby="connectivity-heading">
       <div className="container connectivity-layout">
         <div className="connectivity-copy">
-          <p className="eyebrow">Scene VI · Global connectivity</p>
-          <h2 className="section-title" id="connectivity-heading">A network beyond<br />the card.</h2>
+          <p className="eyebrow">Scene 10 · India &amp; Global Payments Map</p>
+          <h2 className="section-title" id="connectivity-heading">From Mumbai QR<br />to global checkout.</h2>
           <p>
-            Payment networks link cardholders, merchants, acquirers and issuing banks across borders. Switch networks or visualization modes to inspect illustrative international corridors.
+            India’s payment ecosystem bridges NPCI domestic switches (RuPay &amp; UPI) in Mumbai, Bengaluru, Delhi NCR, and GIFT City with international Visa, Mastercard, and American Express rails.
           </p>
 
           <fieldset className="connectivity-networks">
@@ -149,17 +155,24 @@ export function Connectivity() {
           </div>
 
           <p className="connectivity-disclosure">
-            <strong>Conceptual visualization:</strong> Routes and hub pulses are illustrative only. Triptych does not display live transaction volumes or merchant acceptance maps.
+            <strong>Conceptual visualization:</strong> Routes and city hubs are illustrative only. SwipeIQ does not display live transaction volumes or real-time merchant acceptance maps.
           </p>
 
           <details className="connectivity-endpoints">
-            <summary>Inspect geographic hubs</summary>
+            <summary>Inspect Indian &amp; international hubs</summary>
             <div role="group" aria-label="Example route endpoints">
               {scenario.endpoints.map((city) => (
-                <button key={city} type="button" aria-pressed={endpoint === city} onClick={() => {
-                  setEndpoint(city)
-                  controls.current?.focus(city)
-                }}>{city}</button>
+                <button
+                  key={city}
+                  type="button"
+                  aria-pressed={endpoint === city}
+                  onClick={() => {
+                    setEndpoint(city)
+                    controls.current?.focus(city)
+                  }}
+                >
+                  {city}
+                </button>
               ))}
             </div>
           </details>
@@ -183,13 +196,13 @@ export function Connectivity() {
             <div className="connectivity-controls" role="group" aria-label="Globe orientation and zoom">
               <button type="button" onClick={() => rotate(-1)} aria-label="Rotate globe left">↶</button>
               <button type="button" onClick={() => rotate(1)} aria-label="Rotate globe right">↷</button>
-              <span className="connectivity-gesture">{ready ? 'Drag globe to rotate' : 'Illustrated globe'}</span>
+              <span className="connectivity-gesture">{ready ? 'Drag globe to rotate' : 'Conceptual globe'}</span>
               <button type="button" onClick={() => setZoomIndex(Math.max(0, zoomIndex - 1))} disabled={zoomIndex === 0} aria-label="Zoom globe out">−</button>
               <output aria-label="Globe zoom">{Math.round(zoomLevels[zoomIndex] * 100)}%</output>
               <button type="button" onClick={() => setZoomIndex(Math.min(zoomLevels.length - 1, zoomIndex + 1))} disabled={zoomIndex === zoomLevels.length - 1} aria-label="Zoom globe in">+</button>
             </div>
             <p className="connectivity-credits">
-              Night imagery from <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/">NASA Black Marble</a>. Coastlines from <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a>.
+              Night imagery from <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">NASA Black Marble</a>. Coastlines from <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/" target="_blank" rel="noopener noreferrer">Natural Earth</a>.
             </p>
           </figcaption>
         </figure>

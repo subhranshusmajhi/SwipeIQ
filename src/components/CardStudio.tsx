@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { cards, formatForeignFee, formatGBP, type Network } from '../data/cards'
+import { cards, formatFeeWithGst, formatForeignFee, type Network } from '../data/cards'
+import { getSavedQualityTier, saveQualityTier, type QualityTier } from '../lib/webglQuality'
 import { cardDesigns, cardImage, formation } from './cardArt'
 import type { StudioControls } from './studioScene'
 import { NetworkIdentity } from './NetworkIdentity'
 import '../styles/studio.css'
 
-const initialNetwork: Network = 'American Express'
+const initialNetwork: Network = 'RuPay'
 
 const hotspots = [
-  { label: 'Network name', text: 'The network carries payment messages between financial institutions. This illustration displays the network identifier on Triptych’s independent model.' },
-  { label: 'Metallic chip', text: 'The chip represents the circuit that helps authenticate transactions when you insert or tap a physical card.' },
-  { label: 'Contactless symbol', text: 'The curved NFC wave marks where contactless tap-to-pay communicates with compatible payment readers.' },
-  { label: 'Finish and issuer', text: 'Triptych designed these sapphire, graphite and platinum finishes for network comparison. Real cards are issued by licensed institutions.' },
-  { label: 'Security details', text: 'The model shows a masked number and a conceptual reverse side, without real cardholder data or security codes.' },
+  { label: 'Network name', text: 'SwipeIQ displays accurate network text identifiers (RuPay, Visa, Mastercard, Amex) on original metallic models—never copying proprietary bank card art.' },
+  { label: 'Metallic chip', text: 'The recessed EMV chip represents cryptographic authentication used for chip-and-PIN and contactless Indian PoS transactions.' },
+  { label: 'Contactless NFC', text: 'Under RBI rules, contactless tap-and-pay transactions up to ₹5,000 can be completed without PIN, subject to issuer app toggles.' },
+  { label: 'Finish & issuer', text: 'Illustrative emerald, sapphire, graphite, and platinum finishes represent conceptual models. Actual cards are issued by RBI-regulated banks.' },
+  { label: 'Security & UPI', text: 'Placeholder numbers (•••• •••• •••• 1234) and 00/00 expiry are strictly illustrative. RuPay credit cards can also link directly to UPI P2M apps.' },
 ] as const
+
+const qualityTiers: readonly { id: QualityTier; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'performance', label: 'Performance' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'high', label: 'High' },
+]
 
 export function CardStudio() {
   const stage = useRef<HTMLDivElement>(null)
@@ -26,6 +34,8 @@ export function CardStudio() {
   const [inspected, setInspected] = useState(false)
   const [productId, setProductId] = useState('')
   const [hotspot, setHotspot] = useState(0)
+  const [qualityTier, setQualityTier] = useState<QualityTier>('auto')
+
   const products = cards.filter((card) => card.network === selected)
   const product = products.find((card) => card.id === productId) ?? products[0]
   const displayed = hovered ?? selected
@@ -38,6 +48,10 @@ export function CardStudio() {
   }
 
   useEffect(() => {
+    setQualityTier(getSavedQualityTier())
+  }, [])
+
+  useEffect(() => {
     const element = stage.current
     if (!element || !('WebGL2RenderingContext' in window)) return
 
@@ -47,17 +61,18 @@ export function CardStudio() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let visited = false
     try {
-      visited = sessionStorage.getItem('triptych-premiere-seen') === '1'
-      sessionStorage.setItem('triptych-premiere-seen', '1')
+      visited = sessionStorage.getItem('swipeiq-premiere-seen') === '1'
+      sessionStorage.setItem('swipeiq-premiere-seen', '1')
     } catch {
-      // Browsing modes that block storage can still play or skip the intro.
+      // Browsing modes without session storage still play or skip intro.
     }
     element.dataset.skipIntro = String(visited || reduced)
     const chooseNetwork = (event: Event) => {
       const network: unknown = (event as CustomEvent<unknown>).detail
       if (formation.some((candidate) => candidate === network)) selectNetwork(network as Network)
     }
-    document.addEventListener('triptych:choose-network', chooseNetwork)
+    document.addEventListener('swipeiq:choose-network', chooseNetwork)
+
     const start = async () => {
       try {
         const { createStudio } = await import('./studioScene')
@@ -75,9 +90,7 @@ export function CardStudio() {
             }
           },
           onSelect: (network) => {
-            if (!cancelled) {
-              selectNetwork(network)
-            }
+            if (!cancelled) selectNetwork(network)
           },
           onHover: (network) => {
             if (!cancelled) setHovered(network)
@@ -99,7 +112,7 @@ export function CardStudio() {
       if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle)
       else window.clearTimeout(idle)
       window.clearTimeout(introEnd)
-      document.removeEventListener('triptych:choose-network', chooseNetwork)
+      document.removeEventListener('swipeiq:choose-network', chooseNetwork)
       scene.current?.dispose()
       scene.current = null
     }
@@ -113,12 +126,15 @@ export function CardStudio() {
     <section id="top" className="studio-hero" data-network={displayed} aria-labelledby="hero-heading" tabIndex={-1}>
       <div className="container studio-layout">
         <div className="studio-copy">
-          <p className="eyebrow">Independent UK card comparison</p>
-          <h1 id="hero-heading">Three networks.<br />One clear comparison.</h1>
-          <p className="studio-intro">A clearer perspective on the world of payments.</p>
+          <p className="eyebrow">Scene 01 · SwipeIQ India</p>
+          <h1 id="hero-heading">Every swipe.<br />A smarter choice.</h1>
+          <p className="studio-intro">
+            Explore India’s payment cards across RuPay, Visa, Mastercard and American Express. Discover the real rewards, understand the costs and compare with confidence.
+          </p>
           <div className="studio-links">
-            <a className="button" href="#compare">Compare cards</a>
-            <a className="studio-secondary" href="#holographic-studio">Inspect 3D reflections <span aria-hidden="true">↘</span></a>
+            <a className="button" href="#directory">Explore cards</a>
+            <a className="button button--outline" href="#finder">Find my card</a>
+            <a className="studio-secondary" href="#holographic-studio">3D Showroom <span aria-hidden="true">↘</span></a>
           </div>
         </div>
         <div className="studio-object">
@@ -143,26 +159,68 @@ export function CardStudio() {
           <div className="studio-dock">
             <div className="studio-dock-top">
               <span className="studio-stage-id">{displayed} · {cardDesigns[displayed].finish}</span>
-              {showIntroControl && <button type="button" className="studio-skip" onClick={() => {
-                scene.current?.finishIntro()
-                setShowIntroControl(false)
-              }}>Skip intro</button>}
+              <div className="studio-quality-group" role="group" aria-label="3D rendering quality">
+                {qualityTiers.map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    className="studio-quality-btn"
+                    aria-pressed={qualityTier === tier.id}
+                    onClick={() => {
+                      setQualityTier(tier.id)
+                      saveQualityTier(tier.id)
+                    }}
+                  >
+                    {tier.label}
+                  </button>
+                ))}
+              </div>
+              {showIntroControl && (
+                <button
+                  type="button"
+                  className="studio-skip"
+                  onClick={() => {
+                    scene.current?.finishIntro()
+                    setShowIntroControl(false)
+                  }}
+                >
+                  Skip intro
+                </button>
+              )}
             </div>
             <div className="studio-controls">
               <fieldset className="studio-select">
                 <legend className="sr-only">Choose a network illustration</legend>
                 {formation.map((network) => (
-                  <label key={network}>
-                    <input type="radio" className="sr-only" name="studio-network" checked={selected === network} onChange={() => selectNetwork(network)} />
+                  <label key={network} data-selected={selected === network ? 'true' : undefined}>
+                    <input
+                      type="radio"
+                      className="sr-only"
+                      name="studio-network"
+                      checked={selected === network}
+                      onChange={() => selectNetwork(network)}
+                    />
                     <NetworkIdentity network={network} />
                   </label>
                 ))}
               </fieldset>
-              <button type="button" className="studio-flip" aria-pressed={back} onClick={() => { setInspected(true); setBack(!back) }}>Flip card</button>
+              <button
+                type="button"
+                className="studio-flip"
+                aria-pressed={back}
+                onClick={() => {
+                  setInspected(true)
+                  setBack(!back)
+                }}
+              >
+                Flip card
+              </button>
             </div>
-            <p className="studio-disclosure">Illustrative network cards. {ready && 'Drag to rotate. '}Triptych is independent.</p>
+            <p className="studio-disclosure">
+              Illustrative card design. Actual issuer artwork may differ. {ready && 'Drag to rotate. '}SwipeIQ is independent.
+            </p>
             <details className="studio-hotspots">
-              <summary>Inspect card details</summary>
+              <summary>Inspect card details &amp; 3D controls</summary>
               {ready && (
                 <div className="studio-actions" role="group" aria-label="3D camera controls">
                   <button className="studio-flip" type="button" onClick={() => scene.current?.rotate(-1)}>Rotate left</button>
@@ -174,18 +232,26 @@ export function CardStudio() {
               )}
               <div className="studio-actions" role="group" aria-label="Card features">
                 {hotspots.map((item, index) => (
-                  <button className="studio-flip" type="button" key={item.label} aria-pressed={index === hotspot} onClick={() => setHotspot(index)}>{item.label}</button>
+                  <button
+                    className="studio-flip"
+                    type="button"
+                    key={item.label}
+                    aria-pressed={index === hotspot}
+                    onClick={() => setHotspot(index)}
+                  >
+                    {item.label}
+                  </button>
                 ))}
               </div>
               <p className="studio-disclosure" aria-live="polite">{hotspots[hotspot].text}</p>
               {product && (
                 <div className="studio-product">
-                  <label htmlFor="studio-product">Explore a verified {selected} product</label>
+                  <label htmlFor="studio-product">Explore a verified Indian {selected} product</label>
                   <select id="studio-product" value={product.id} onChange={(event) => setProductId(event.target.value)}>
                     {products.map((card) => <option key={card.id} value={card.id}>{card.name}</option>)}
                   </select>
-                  <p>{product.issuer} · {formatGBP(product.annualFee)} annual fee · {formatForeignFee(product.foreignTransactionFee)} foreign purchase fee</p>
-                  <a href={'#card-' + product.id}>See verified benefits and terms</a>
+                  <p>{product.issuer} · {formatFeeWithGst(product.annualFee, product.gstApplicable)} annual fee · {formatForeignFee(product.foreignTransactionFee)} forex</p>
+                  <a href={'#card-' + product.id}>See verified terms &amp; catches</a>
                 </div>
               )}
             </details>

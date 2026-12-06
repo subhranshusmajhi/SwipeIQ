@@ -7,9 +7,10 @@ import {
   Vector3, WebGLRenderer,
 } from 'three'
 import type { BufferGeometry, Material, WebGLRenderTarget } from 'three'
-import type { Network } from '../data/cards'
+import type { Network } from '../data/types'
 
 const palette = {
+  RuPay: 0x2dd4bf,
   Visa: 0x83b9ff,
   Mastercard: 0xff9a62,
   'American Express': 0xcbd9ff,
@@ -109,7 +110,7 @@ export function createPaymentFlowScene(host: HTMLElement): PaymentFlowScene {
   function metal(color: number, metalness: number, roughness: number) {
     return new MeshPhysicalMaterial({ color, metalness, roughness, clearcoat: 0.17 })
   }
-  const tone = new Color(palette.Visa)
+  const tone = new Color(palette.RuPay)
   const targetTone = tone.clone()
   const pedestal = metal(0x2b3c5d, 0.9, 0.24)
   const edge = metal(0x9aabc4, 0.92, 0.28)

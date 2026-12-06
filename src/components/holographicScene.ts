@@ -5,12 +5,13 @@ import {
   PlaneGeometry, PMREMGenerator, PointLight, RingGeometry, Scene, ShaderMaterial, Shape,
   SpotLight, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import type { Network } from '../data/cards'
-import { cardImage } from './cardArt'
-import { createCardFace, createCardRim } from './cardMaterials'
+import type { Network } from '../data/types'
+import { cardFinishes, cardImage, defaultNetworkFinish, formation, type CardFinishId } from './cardArt'
+import { applyFinishToMaterial, createCardFace, createCardRim } from './cardMaterials'
 
 export interface HolographicControls {
   setNetwork(network: Network): void
+  setFinish(finish: CardFinishId): void
   setFlipped(back: boolean): void
   setHotspot(index: number): void
   rotate(dir: -1 | 1): void
@@ -90,10 +91,10 @@ function makeBrushTexture() {
 
 export function createHolographicStage(host: HTMLElement, onReady?: (ready: boolean) => void): HolographicControls {
   const canvas = document.createElement('canvas')
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' })
   if (!gl) throw new Error('WebGL 2 unavailable')
 
-  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
+  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true, preserveDrawingBuffer: true })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.18
   renderer.shadowMap.enabled = true
@@ -204,12 +205,17 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
   scene.add(pivot)
 
   const loader = new TextureLoader()
-  const networks: Network[] = ['Visa', 'American Express', 'Mastercard']
-  const cardGroups = new Map<Network, { group: Group; faceMat: MeshPhysicalMaterial }>()
+  const cardGroups = new Map<Network, {
+    group: Group
+    faceMat: MeshPhysicalMaterial
+    rimMat: ReturnType<typeof createCardRim>
+    frontMat: MeshBasicMaterial
+    backMat: MeshBasicMaterial
+  }>()
   let loadedCount = 0
   let disposed = false
 
-  for (const net of networks) {
+  for (const net of formation) {
     const group = new Group()
     const faceMat = createCardFace(net, brush)
     faceMat.iridescence = 1.0
@@ -220,6 +226,7 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
     mesh.castShadow = true
     group.add(mesh)
 
+    const decals: MeshBasicMaterial[] = []
     for (const isBack of [false, true]) {
       const tex = loader.load(cardImage(net, isBack, false), (loaded) => {
         if (disposed) loaded.dispose()
@@ -227,6 +234,9 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
           loadedCount++
           schedule()
         }
+      }, undefined, () => {
+        loadedCount++
+        schedule()
       })
       tex.colorSpace = SRGBColorSpace
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
@@ -234,6 +244,7 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
         map: tex, transparent: true, depthWrite: false, toneMapped: false,
         polygonOffset: true, polygonOffsetFactor: -2,
       })
+      decals.push(decMat)
       const dec = new Mesh(faceGeo, decMat)
       dec.position.z = isBack ? -0.032 : 0.032
       dec.rotation.y = isBack ? Math.PI : 0
@@ -246,9 +257,9 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
     chipGroup.add(new Mesh(chipGeo, chipMat), new LineSegments(grooveGeo, grooveMat))
     group.add(chipGroup)
 
-    group.visible = net === 'American Express'
+    group.visible = net === 'RuPay'
     pivot.add(group)
-    cardGroups.set(net, { group, faceMat })
+    cardGroups.set(net, { group, faceMat, rimMat, frontMat: decals[0], backMat: decals[1] })
   }
 
   const reticleGeo = new RingGeometry(0.11, 0.132, 32)
@@ -257,15 +268,17 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
   reticle.position.set(hotspotCoords[0][0], hotspotCoords[0][1], 0.042)
   pivot.add(reticle)
 
-  let activeNet: Network = 'American Express'
+  let activeNet: Network = 'RuPay'
+  let activeFinish: CardFinishId = defaultNetworkFinish.RuPay
   let flipped = false
   let hotspotIndex = 0
   let yaw = 0.22
   let pitch = -0.66
   let zoomFactor = 1
+  const hostRect = host.getBoundingClientRect()
   let frame = 0
   let lost = false
-  let visible = false
+  let visible = hostRect.bottom > 0 && hostRect.top < window.innerHeight && hostRect.width > 0
   let notified = false
   let drag: { id: number; x: number; y: number } | null = null
   const pointer = new Vector2(0, 0)
@@ -326,7 +339,7 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
     camera.lookAt(0, 0.05, 0)
 
     renderer.render(scene, camera)
-    if (!notified && loadedCount >= 6) {
+    if (!notified && loadedCount >= 2) {
       notified = true
       onReady?.(true)
     }
@@ -406,6 +419,28 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
 
   resize()
 
+  function refreshActiveFinish(net: Network, finishId: CardFinishId) {
+    const entry = cardGroups.get(net)
+    if (!entry) return
+    applyFinishToMaterial(entry.faceMat, finishId)
+    entry.rimMat.color.set(cardFinishes[finishId].edge)
+    for (const [idx, isBack] of [false, true].entries()) {
+      const targetMat = idx === 0 ? entry.frontMat : entry.backMat
+      const nextTex = loader.load(cardImage(net, isBack, false, finishId), (loaded) => {
+        if (disposed) {
+          loaded.dispose()
+          return
+        }
+        targetMat.map?.dispose()
+        targetMat.map = loaded
+        targetMat.needsUpdate = true
+        schedule()
+      })
+      nextTex.colorSpace = SRGBColorSpace
+      nextTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    }
+  }
+
   return {
     setNetwork(network: Network) {
       if (activeNet === network) return
@@ -413,6 +448,13 @@ export function createHolographicStage(host: HTMLElement, onReady?: (ready: bool
       for (const [net, entry] of cardGroups.entries()) {
         entry.group.visible = net === network
       }
+      refreshActiveFinish(network, activeFinish)
+      schedule()
+    },
+    setFinish(finish: CardFinishId) {
+      if (activeFinish === finish) return
+      activeFinish = finish
+      refreshActiveFinish(activeNet, finish)
       schedule()
     },
     setFlipped(back: boolean) {

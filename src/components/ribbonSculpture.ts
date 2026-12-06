@@ -189,7 +189,7 @@ export function createRibbon({ compact = false, envIntensity = 1.65 }: { compact
   }
 }
 
-export type RibbonMood = 'spectrum' | 'champagne' | 'sapphire'
+export type RibbonMood = 'spectrum' | 'emerald' | 'champagne' | 'sapphire'
 
 export interface RibbonStageControls {
   setMood(mood: RibbonMood): void
@@ -198,6 +198,7 @@ export interface RibbonStageControls {
 
 const moodConfigs: Record<RibbonMood, { key: number; fill: number; accent: number; thickness: [number, number] }> = {
   spectrum: { key: 0xffe0aa, fill: 0x4ef2ff, accent: 0xc26eff, thickness: [130, 760] },
+  emerald: { key: 0x5eead4, fill: 0x38bdf8, accent: 0xfbbf24, thickness: [140, 680] },
   champagne: { key: 0xffd594, fill: 0xff82b2, accent: 0x7ab4ff, thickness: [210, 620] },
   sapphire: { key: 0x82e5ff, fill: 0x6280ff, accent: 0x42ffd3, thickness: [110, 540] },
 }

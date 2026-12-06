@@ -16,6 +16,7 @@
   transition: --studio-light 600ms ease;
 }
 
+.studio-hero[data-network="RuPay"] { --studio-light: #0f4d47; }
 .studio-hero[data-network="Visa"] { --studio-light: #293f77; }
 .studio-hero[data-network="Mastercard"] { --studio-light: #624033; }
 .studio-hero[data-network="American Express"] { --studio-light: #392c55; }
@@ -142,10 +143,11 @@
   transform: translateX(-50%) rotate(var(--card-angle)) rotateY(var(--card-yaw));
   filter: drop-shadow(0 22px 35px #050711b3);
 }
-.studio-fallback [data-position="0"] { --card-position: 59%; --card-angle: -14deg; --card-yaw: 17deg; }
-.studio-fallback [data-position="1"] { --card-position: 73%; --card-angle: -6deg; --card-yaw: 0deg; }
-.studio-fallback [data-position="2"] { --card-position: 87%; --card-angle: 11deg; --card-yaw: -18deg; }
-.studio-fallback [data-active="true"] { z-index: 1; top: 34%; width: 23%; }
+.studio-fallback [data-position="0"] { --card-position: 52%; --card-angle: -16deg; --card-yaw: 19deg; }
+.studio-fallback [data-position="1"] { --card-position: 64%; --card-angle: -6deg; --card-yaw: 7deg; }
+.studio-fallback [data-position="2"] { --card-position: 77%; --card-angle: 4deg; --card-yaw: -7deg; }
+.studio-fallback [data-position="3"] { --card-position: 89%; --card-angle: 14deg; --card-yaw: -19deg; }
+.studio-fallback [data-active="true"] { z-index: 1; top: 34%; width: 22%; }
 .studio-stage.has-fallback-photo:not([data-inspected="true"]) .studio-fallback img { opacity: 0; }
 .studio-stage.has-fallback-photo[data-inspected="true"] .studio-fallback-photo { opacity: .21; }
 
@@ -165,10 +167,11 @@
 
 .studio-dock-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   min-height: 22px;
-  gap: 10px;
+  gap: 6px 10px;
 }
 
 .studio-stage-id {
@@ -212,13 +215,23 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 160ms ease, border 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.studio-select label .network-identity,
+.studio-select label .network-identity__label {
+  color: inherit;
 }
 .studio-select label:hover, .studio-flip:hover { border-color: #f0c8df; background: #2b2338; }
-.studio-select label:has(input:checked), .studio-flip[aria-pressed="true"] {
+.studio-select label[data-selected="true"],
+.studio-select label:has(input:checked),
+.studio-flip[aria-pressed="true"] {
   color: #1c1624;
   background: #f2e2dc;
   border-color: #f2e2dc;
+}
+.studio-select label[data-selected="true"] .network-identity,
+.studio-select label[data-selected="true"] .network-identity__label {
+  color: #1c1624;
 }
 .studio-select label:has(input:focus-visible) { outline: 2px solid #f4c6ed; outline-offset: 2px; }
 .studio-disclosure { margin-top: 8px; color: #d3c4d9; font-size: 13px; }
@@ -274,13 +287,19 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .studio-layout {
+    padding-block-end: 96px;
+  }
+}
+
 @media (max-width: 900px) {
   .studio-layout {
     width: min(740px, calc(100% - 40px));
     min-height: 0;
     grid-template-columns: 1fr;
     gap: 19px;
-    padding-block: 100px 40px;
+    padding-block: 100px 96px;
   }
   .studio-copy { padding-bottom: 0; }
   .studio-copy h1 { font-size: clamp(46px, 8vw, 75px); max-width: 17ch; margin-block: 14px 16px; }
@@ -297,10 +316,11 @@
   .studio-dock { width: 100%; margin-block: -8px 0; padding: 12px; }
   .studio-fallback-photo { background-position: 68% center; }
   .studio-fallback img { width: 35%; top: 37%; }
-  .studio-fallback [data-position="0"] { --card-position: 24%; }
-  .studio-fallback [data-position="1"] { --card-position: 50%; }
-  .studio-fallback [data-position="2"] { --card-position: 76%; }
-  .studio-fallback [data-active="true"] { width: 43%; top: 29%; }
+  .studio-fallback [data-position="0"] { --card-position: 20%; }
+  .studio-fallback [data-position="1"] { --card-position: 40%; }
+  .studio-fallback [data-position="2"] { --card-position: 60%; }
+  .studio-fallback [data-position="3"] { --card-position: 80%; }
+  .studio-fallback [data-active="true"] { width: 41%; top: 29%; }
 }
 @media (max-width: 450px) {
   .studio-layout { padding-top: 93px; }
@@ -312,5 +332,5 @@
   .studio-select label, .studio-flip { min-height: 38px; padding-inline: 7px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .studio-hero, .sample-artwork-turn, .studio-secondary span { transition: none; }
+  .studio-hero, .sample-artwork-turn, .studio-secondary span, .studio-select label, .studio-flip { transition: none; }
 }

@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { PaymentFlow } from './PaymentFlow'
-import { TriptychMark } from './TriptychMark'
+import { SwipeIQMark } from './SwipeIQMark'
 import { cardImage } from './cardArt'
 import { NetworkIdentity } from './NetworkIdentity'
 import '../styles/editorial.css'
 
 const navigation = [
   ['#networks', 'Networks'],
-  ['#holographic-studio', '3D Cards'],
-  ['#connectivity', 'Globe'],
+  ['#holographic-studio', '3D Showroom'],
+  ['#directory', 'Cards'],
   ['#compare', 'Compare'],
-  ['#finder', 'Find a card'],
-  ['#faq', 'FAQ'],
+  ['#calculators', 'Calculators'],
+  ['#finder', 'Finder'],
+  ['#education', 'Learn'],
 ] as const
 
 export function Header() {
@@ -29,19 +30,13 @@ export function Header() {
   }, [])
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 768px)')
+    const desktop = window.matchMedia('(min-width: 1024px)')
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) dialog.current?.close()
     }
     desktop.addEventListener('change', closeOnDesktop)
     return () => desktop.removeEventListener('change', closeOnDesktop)
   }, [])
-
-  useEffect(() => {
-    if (!menuOpen) return
-    document.body.classList.add('triptych-menu-open')
-    return () => document.body.classList.remove('triptych-menu-open')
-  }, [menuOpen])
 
   function openMenu() {
     dialog.current?.showModal()
@@ -61,20 +56,36 @@ export function Header() {
   return (
     <header className={`site-header${scrolled ? ' site-header--solid' : ''}`}>
       <div className="container site-header__inner">
-        <a className="site-wordmark" href="#top" aria-label="Triptych home"><TriptychMark /></a>
+        <a className="site-wordmark" href="#top" aria-label="SwipeIQ home"><SwipeIQMark /></a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {navigation.map(([destination, label]) => <a key={destination} href={destination}>{label}</a>)}
           <a className="button site-header__cta" href="#compare">Compare cards</a>
         </nav>
-        <button className="site-menu-toggle" type="button" onClick={openMenu} aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-haspopup="dialog">Menu</button>
+        <button
+          className="site-menu-toggle"
+          type="button"
+          onClick={openMenu}
+          aria-controls="mobile-navigation"
+          aria-expanded={menuOpen}
+          aria-haspopup="dialog"
+        >
+          Menu
+        </button>
       </div>
-      <dialog id="mobile-navigation" className="mobile-nav" ref={dialog} onClose={() => setMenuOpen(false)} aria-label="Navigation menu">
+      <dialog
+        id="mobile-navigation"
+        className="mobile-nav"
+        ref={dialog}
+        onClose={() => setMenuOpen(false)}
+        aria-label="Navigation menu"
+      >
         <div className="container mobile-nav__top">
-          <a className="site-wordmark" href="#top" aria-label="Triptych home" onClick={goToSection}><TriptychMark /></a>
+          <a className="site-wordmark" href="#top" aria-label="SwipeIQ home" onClick={goToSection}><SwipeIQMark /></a>
           <button ref={closeButton} className="site-menu-toggle" type="button" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         <nav className="container mobile-nav__links" aria-label="Mobile navigation">
           {navigation.map(([destination, label]) => <a key={destination} href={destination} onClick={goToSection}>{label}</a>)}
+          <a href="#discovery-hub" onClick={goToSection}>Lab &amp; Workspace</a>
         </nav>
       </dialog>
     </header>
@@ -82,42 +93,51 @@ export function Header() {
 }
 
 const sources = {
-  acceptance: 'https://www.psr.org.uk/media/sogjjvl4/mr22-110-card-sp-fees-mr-final-report-publication-redacted-mar-2025-updated.pdf#page=45',
-  visa: 'https://www.visa.co.uk/content/dam/VCOM/regional/ve/unitedkingdom/PDF/visa-in-europe/uk-vel-pfmi-2024.pdf#page=8',
-  mastercard: 'https://www.mastercard.co.uk/content/mccom/en-gb/frequently-asked-questions.html',
-  americanExpress: 'https://www.sec.gov/Archives/edgar/data/4962/000000496226000080/axp-20251231.htm',
+  rbi: 'https://www.rbi.org.in/commonman/English/Scripts/Notification.aspx?Id=3436',
+  npci: 'https://www.npci.org.in/',
+  amex: 'https://www.americanexpress.com/in/credit-cards/',
 }
 
 const networks = [
   {
-    scene: 'Scene III · Sapphire architecture',
+    scene: 'Scene 04 · India’s Domestic & UPI Network',
+    name: 'RuPay' as const,
+    id: 'rupay',
+    finish: 'Iridescent emerald',
+    summary: 'Operated by NPCI, RuPay is India’s domestic payment network—and the only credit card rail currently supporting direct QR payments on UPI.',
+    issuer: 'Indian public-sector, private, and small finance banks (HDFC, SBI Card, ICICI, Axis, Kotak, YES BANK, AU, PNB, BOBCARD).',
+    acceptance: 'Ubiquitous across Indian PoS, ATMs, e-commerce, and P2M UPI QR codes (P2P transfers blocked); international via Discover/Diners/JCB.',
+    strengths: 'RuPay Credit Card on UPI convenience, zero-MDR exemption up to ₹2,000 at small merchants, and RuPay Select wellness/lounge perks.',
+  },
+  {
+    scene: 'Scene 04B · Global Four-Party Network',
     name: 'Visa' as const,
     id: 'visa',
     finish: 'Midnight sapphire',
-    summary: 'A global four-party payment network engineered for everyday retail and cross-border travel.',
-    issuer: 'Banks and building societies.',
-    acceptance: 'Broadly accepted across the UK and worldwide. Always check specific merchants when travelling.',
-    strengths: 'Ranges from straightforward no-fee everyday cards to zero-foreign-fee travel cards.',
+    summary: 'A global four-party payment network powering India’s widest range of cashback, zero-forex travel, debit, and super-premium cards.',
+    issuer: 'Indian private, public, and foreign banks (HDFC, SBI Card, ICICI, Axis, IDFC FIRST, Federal, AU, HSBC).',
+    acceptance: 'Broadly accepted across India and worldwide at online gateways and physical terminals.',
+    strengths: 'Broadest tier ladder from lifetime-free zero-forex cards to Visa Infinite concierge and Priority Pass travel programmes.',
   },
   {
-    scene: 'Scene IV · Warm bronze & titanium',
+    scene: 'Scene 04C · Global Payment & Rewards Network',
     name: 'Mastercard' as const,
     id: 'mastercard',
-    finish: 'Titanium graphite',
-    summary: 'A global payment scheme powering consumer credit cards across high-street and digital issuers.',
-    issuer: 'Banks, retailers and licensed financial institutions.',
-    acceptance: 'Broadly accepted across the UK and worldwide, subject to merchant terminal support.',
-    strengths: 'Spans supermarket loyalty points, fee-free overseas spending and tiered cashback programmes.',
+    finish: 'Matte graphite',
+    summary: 'A global four-party scheme issuing co-branded shopping, dining, debit, and World/World Elite travel cards across India.',
+    issuer: 'Licensed Indian banks (HDFC, Axis, ICICI, RBL, Standard Chartered, Kotak).',
+    acceptance: 'Widely accepted across Indian and international merchants, subject to terminal support.',
+    strengths: 'Strong dining/grocery co-brands (Swiggy HDFC), zero-forex travel options (RBL World Safari), and Priceless merchant offers.',
   },
   {
-    scene: 'Scene V · Platinum daylight gallery',
+    scene: 'Scene 04D · Closed-Loop & Charge Card Network',
     name: 'American Express' as const,
     id: 'american-express',
-    finish: 'Brushed platinum',
-    summary: 'A closed-loop and licensed payment network that also underwrites and issues cards directly.',
-    issuer: 'American Express and licensed issuing partners in selected markets.',
-    acceptance: 'Accepted by major UK and international merchants, though UK coverage is narrower than Visa or Mastercard.',
-    strengths: 'Known for cashback tiers, travel loyalty partnerships and cardmember service benefits.',
+    finish: 'Pearl platinum',
+    summary: 'A closed-loop network in India that directly underwrites credit & charge cards (plus select licensed bank dual-variants like ICICI Sapphiro).',
+    issuer: 'American Express Banking Corp. (India) and select licensed bank co-issuers.',
+    acceptance: 'Strong online and metro merchant coverage; narrower offline acceptance in Tier-2/3 towns compared to RuPay, Visa, or Mastercard.',
+    strengths: 'Disciplined monthly milestone rewards (MRCC, Gold Charge, Platinum Travel), non-expiring points, and 1:1 Marriott Bonvoy transfers.',
   },
 ]
 
@@ -126,7 +146,8 @@ export function Networks() {
     <section id="networks" className="section networks" aria-labelledby="networks-heading">
       <div className="container">
         <div className="chapters-intro">
-          <h2 id="networks-heading" className="section-title">Meet the networks.</h2>
+          <p className="eyebrow">Scene 02B · Four networks in India</p>
+          <h2 id="networks-heading" className="section-title">Meet India’s four networks.</h2>
           <nav aria-label="Network showcases">
             {networks.map((network) => <a key={network.id} href={'#' + network.id}>{network.name}</a>)}
           </nav>
@@ -147,25 +168,36 @@ export function Networks() {
                 </h3>
                 <p className="network__intro">{network.summary}</p>
                 <dl>
-                  <div><dt>Who issues it</dt><dd>{network.issuer}</dd></div>
+                  <div><dt>Who issues it in India</dt><dd>{network.issuer}</dd></div>
                   <div><dt>Acceptance</dt><dd>{network.acceptance}</dd></div>
                   <div><dt>Typical strengths</dt><dd>{network.strengths}</dd></div>
                 </dl>
-                <a className="network-inspect" href="#top" onClick={() => {
-                  document.dispatchEvent(new CustomEvent('triptych:choose-network', { detail: network.name }))
-                }}>Inspect the {network.name} model <span aria-hidden="true">↗</span></a>
+                <a
+                  className="network-inspect"
+                  href="#top"
+                  onClick={() => {
+                    document.dispatchEvent(new CustomEvent('swipeiq:choose-network', { detail: network.name }))
+                  }}
+                >
+                  Inspect the {network.name} 3D model <span aria-hidden="true">↗</span>
+                </a>
               </div>
               <div className="network-chapter-art">
                 <div className="network-scaffold" aria-hidden="true" />
                 <img className="network-artwork" src={cardImage(network.name)} width="1024" height="646" alt="" loading="lazy" decoding="async" />
-                <p>{network.finish} <span aria-hidden="true">/</span> Conceptual model</p>
+                <p>{network.finish} <span aria-hidden="true">/</span> Illustrative card design</p>
               </div>
             </div>
           </article>
         ))}
       </div>
       <div className="container">
-        <p className="network-source">See the <a href={sources.acceptance}>Payment Systems Regulator's review of UK card acceptance</a>.</p>
+        <p className="network-source">
+          See official regulatory &amp; scheme documentation from{' '}
+          <a href={sources.rbi} target="_blank" rel="noopener noreferrer">RBI Master Directions</a>,{' '}
+          <a href={sources.npci} target="_blank" rel="noopener noreferrer">NPCI (RuPay &amp; UPI)</a>, and{' '}
+          <a href={sources.amex} target="_blank" rel="noopener noreferrer">American Express India</a>.
+        </p>
       </div>
     </section>
   )
@@ -175,17 +207,25 @@ export function HowItWorks() {
   return (
     <section id="payment-flow" className="section how-it-works" aria-labelledby="how-it-works-heading">
       <div className="container how-it-works__inner">
-        <p className="eyebrow">Scene VII · Payment architecture</p>
-        <h2 id="how-it-works-heading" className="section-title">The network moves the money.<br />The issuer lends it.</h2>
+        <p className="eyebrow">Scene 04 · RuPay on UPI &amp; Payment Architecture</p>
+        <h2 id="how-it-works-heading" className="section-title">NPCI &amp; networks route the payment.<br />The issuing bank sets the terms.</h2>
         <div className="how-it-works__body">
           <div className="how-it-works__copy">
-            <p>A payment network routes encrypted messages between the merchant’s acquirer and your card issuer. For a credit card, the issuer underwrites the credit limit, sets the interest rate and defines most fees and rewards.</p>
-            <p>Banks and building societies issue Visa and Mastercard products. American Express operates its network and issues cards directly in the UK, alongside licensed partners globally.</p>
-            <p>Authorisation verifies funds in real time at checkout, whereas clearing and settlement transfer net funds between institutions afterward.</p>
+            <p>
+              Whether you tap a Visa/Mastercard card or scan a merchant QR using a RuPay credit card on UPI, the payment network switches encrypted authorisation between the merchant’s acquirer and your issuing bank.
+            </p>
+            <p>
+              For RuPay Credit Card on UPI, NPCI permits Person-to-Merchant (P2M) transactions authenticated via your UPI PIN—while blocking P2P transfers and cash withdrawals. Small merchants (turnover ≤₹20L) pay 0% MDR up to ₹2,000, whereas larger transactions carry credit card MDR.
+            </p>
+            <p>
+              Your RBI-regulated issuer (never a fintech app alone) underwrites the credit limit, sets the 36%–45%+ p.a. finance rate, enforces reward caps, and governs RBI 7-day card closure rules.
+            </p>
           </div>
           <div>
             <PaymentFlow />
-            <p className="network-source">See the network disclosures from <a href={sources.visa}>Visa</a>, <a href={sources.mastercard}>Mastercard</a> and <a href={sources.americanExpress}>American Express</a>.</p>
+            <p className="network-source">
+              Grounded in <a href={sources.rbi} target="_blank" rel="noopener noreferrer">RBI Card Conduct Directions</a> &amp; <a href={sources.npci} target="_blank" rel="noopener noreferrer">NPCI RuPay-on-UPI rules</a>.
+            </p>
           </div>
         </div>
       </div>
@@ -196,7 +236,8 @@ export function HowItWorks() {
 export function MobileCompareBar() {
   return (
     <div className="mobile-compare-bar">
-      <a className="button" href="#compare">Compare cards</a>
+      <a className="button" href="#directory">Browse cards</a>
+      <a className="button button--secondary" href="#compare">Compare</a>
     </div>
   )
 }

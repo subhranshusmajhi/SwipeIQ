@@ -1,6 +1,6 @@
 {
-  "name": "triptych",
-  "version": "1.2.0",
+  "name": "swipeiq",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir work/prerender && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+    "verify:sources": "node scripts/verify-sources.mjs",
+    "test:unit": "vite build --ssr tests/calculators.test.ts --outDir work/test-dist --logLevel silent && node --test work/test-dist/calculators.test.js",
+    "test": "npm run test:unit && node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -19,7 +21,8 @@
     "motion": "12.43.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "zod": "^3.25.0"
   },
   "devDependencies": {
     "@types/node": "24.13.3",

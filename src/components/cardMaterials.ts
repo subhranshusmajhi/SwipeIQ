@@ -7,11 +7,32 @@ import {
   RGBAFormat,
 } from 'three'
 import type { Texture } from 'three'
-import type { Network } from '../data/cards'
-import { cardDesigns } from './cardArt'
+import type { Network } from '../data/types'
+import { cardDesigns, cardFinishes, defaultNetworkFinish, type CardFinishId } from './cardArt'
 
-const stock = {
-  Visa: {
+export interface MaterialStock {
+  tint: string
+  roughness: number
+  metalness: number
+  film: number
+  thickness: [number, number]
+  clearcoat: number
+  grainAngle: number
+  opacity?: number
+  transparent?: boolean
+}
+
+export const finishStocks: Record<CardFinishId, MaterialStock> = {
+  'iridescent-emerald': {
+    tint: '#0d5e57',
+    roughness: 0.21,
+    metalness: 0.9,
+    film: 1.0,
+    thickness: [150, 620],
+    clearcoat: 0.72,
+    grainAngle: 0.35,
+  },
+  'midnight-sapphire': {
     tint: '#1d448f',
     roughness: 0.24,
     metalness: 0.88,
@@ -20,33 +41,63 @@ const stock = {
     clearcoat: 0.62,
     grainAngle: 0.22,
   },
-  Mastercard: {
+  'matte-graphite': {
     tint: '#2c303a',
-    roughness: 0.28,
-    metalness: 0.9,
-    film: 0.72,
+    roughness: 0.34,
+    metalness: 0.86,
+    film: 0.62,
     thickness: [240, 520],
-    clearcoat: 0.54,
+    clearcoat: 0.36,
     grainAngle: Math.PI / 2,
   },
-  'American Express': {
+  'pearl-platinum': {
     tint: '#c3cede',
-    roughness: 0.25,
+    roughness: 0.24,
     metalness: 0.86,
     film: 0.88,
     thickness: [140, 440],
-    clearcoat: 0.5,
+    clearcoat: 0.54,
     grainAngle: Math.PI / 2,
   },
-} satisfies Record<Network, {
-  tint: string
-  roughness: number
-  metalness: number
-  film: number
-  thickness: [number, number]
-  clearcoat: number
-  grainAngle: number
-}>
+  'brushed-titanium': {
+    tint: '#64748b',
+    roughness: 0.27,
+    metalness: 0.92,
+    film: 0.45,
+    thickness: [180, 380],
+    clearcoat: 0.42,
+    grainAngle: 0.05,
+  },
+  'liquid-chrome': {
+    tint: '#cbd5e1',
+    roughness: 0.09,
+    metalness: 0.98,
+    film: 0.95,
+    thickness: [190, 720],
+    clearcoat: 0.92,
+    grainAngle: 0.75,
+  },
+  'frosted-glass': {
+    tint: '#244673',
+    roughness: 0.38,
+    metalness: 0.32,
+    film: 0.82,
+    thickness: [200, 640],
+    clearcoat: 0.88,
+    grainAngle: 0.5,
+    opacity: 0.88,
+    transparent: true,
+  },
+  'champagne-gold': {
+    tint: '#b88f4c',
+    roughness: 0.2,
+    metalness: 0.93,
+    film: 0.78,
+    thickness: [220, 580],
+    clearcoat: 0.7,
+    grainAngle: 0.15,
+  },
+}
 
 function makeFilm(network: Network) {
   const width = 160
@@ -61,7 +112,11 @@ function makeFilm(network: Network) {
       let coating = 0.84
       let thickness = 0.52
 
-      if (network === 'Visa') {
+      if (network === 'RuPay') {
+        const wave = Math.sin(x * 7.2 + y * 5.4)
+        coating += 0.15 * wave
+        thickness += 0.36 * Math.cos(x * 6.4 - y * 4.8)
+      } else if (network === 'Visa') {
         const sweep = y + 0.46 * Math.sin(x * 2.35) - 0.65 * x
         coating += 0.14 * Math.sin(sweep * 13)
         thickness += 0.34 * Math.sin(sweep * 8.2 + 0.4)
@@ -93,8 +148,12 @@ function makeFilm(network: Network) {
   return texture
 }
 
-export function createCardFace(network: Network, brush: Texture | null): MeshPhysicalMaterial {
-  const finish = stock[network]
+export function createCardFace(
+  network: Network,
+  brush: Texture | null,
+  finishId: CardFinishId = defaultNetworkFinish[network],
+): MeshPhysicalMaterial {
+  const finish = finishStocks[finishId]
   const film = makeFilm(network)
   const material = new MeshPhysicalMaterial({
     color: finish.tint,
@@ -111,14 +170,31 @@ export function createCardFace(network: Network, brush: Texture | null): MeshPhy
     clearcoatRoughness: 0.22,
     bumpMap: brush,
     bumpScale: 0.0022,
+    transparent: Boolean(finish.transparent),
+    opacity: finish.opacity ?? 1,
   })
   material.addEventListener('dispose', () => film.dispose())
   return material
 }
 
-export function createCardRim(network: Network): MeshStandardMaterial {
+export function applyFinishToMaterial(material: MeshPhysicalMaterial, finishId: CardFinishId): void {
+  const finish = finishStocks[finishId]
+  material.color.set(finish.tint)
+  material.metalness = finish.metalness
+  material.roughness = finish.roughness
+  material.iridescence = finish.film
+  material.iridescenceThicknessRange = finish.thickness
+  material.anisotropyRotation = finish.grainAngle
+  material.clearcoat = finish.clearcoat
+  material.transparent = Boolean(finish.transparent)
+  material.opacity = finish.opacity ?? 1
+  material.needsUpdate = true
+}
+
+export function createCardRim(network: Network, finishId?: CardFinishId): MeshStandardMaterial {
+  const edge = finishId ? cardFinishes[finishId].edge : cardDesigns[network].edge
   return new MeshStandardMaterial({
-    color: cardDesigns[network].edge,
+    color: edge,
     metalness: 0.94,
     roughness: 0.18,
   })
