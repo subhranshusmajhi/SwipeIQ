@@ -1,0 +1,521 @@
+/* Scene-by-scene dynamic colour environments & editorial layouts */
+.site-header {
+  background: linear-gradient(180deg, rgba(10, 12, 22, 0.88), rgba(10, 12, 22, 0.25));
+  color: #fbf7f4;
+  backdrop-filter: blur(10px);
+}
+.site-header--solid {
+  background: rgba(13, 15, 25, 0.94);
+}
+.site-header .site-header__cta {
+  border: 1px solid #f0ded1;
+  background: linear-gradient(110deg, #faf0e4, #e4d6ee);
+  color: #181a26;
+}
+.desktop-nav a[aria-current="location"] { color: #f6c89a; }
+.desktop-nav a[aria-current="location"]::after { transform: scaleX(1); }
+
+/* SCENE 2 — FLUID IRIDESCENT RIBBON SHOWCASE */
+.ribbon-showcase {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(540px, 78svh, 820px);
+  display: grid;
+  align-items: center;
+  color: #f4f7ff;
+  background: #050711;
+  border-block-start: 1px solid rgba(176, 206, 255, 0.16);
+}
+.ribbon-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.ribbon-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 68% 48%, rgba(84, 210, 255, 0.24), transparent 46%),
+    radial-gradient(ellipse at 52% 38%, rgba(255, 202, 132, 0.2), transparent 42%),
+    radial-gradient(ellipse at 78% 66%, rgba(182, 102, 255, 0.22), transparent 46%),
+    #050711;
+}
+.ribbon-canvas-host,
+.ribbon-webgl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ribbon-stage[data-renderer="webgl"] .ribbon-fallback { opacity: 0.25; }
+.ribbon-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(5, 7, 17, 0.92) 0%, rgba(5, 7, 17, 0.68) 38%, rgba(5, 7, 17, 0.12) 72%, transparent 100%);
+}
+.ribbon-layout { position: relative; z-index: 1; }
+.ribbon-copy { max-width: 540px; }
+.ribbon-copy .eyebrow { color: #9de8ff; }
+.ribbon-copy .section-title { color: #f8faff; max-width: 11ch; }
+.ribbon-lead { color: #d1dcee; max-width: 44ch; margin-bottom: 24px; }
+.ribbon-moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ribbon-mood-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(178, 206, 255, 0.42);
+  background: rgba(12, 16, 30, 0.84);
+  color: #edf3ff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.ribbon-mood-btn:hover { border-color: #9de8ff; background: rgba(24, 34, 62, 0.92); }
+.ribbon-mood-btn[aria-pressed="true"] {
+  background: #f5efe6;
+  border-color: #f5efe6;
+  color: #101524;
+}
+.ribbon-caption { font-size: 14px; color: #c4d0e5; max-width: 48ch; }
+
+/* SCENES 3, 4, 5 — NETWORK CHAPTERS */
+.networks {
+  padding-block: 0 42px;
+  background: #0d1220;
+}
+.chapters-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-block: clamp(50px, 9vw, 110px) 38px;
+}
+.chapters-intro .section-title {
+  font-size: clamp(43px, 6vw, 86px);
+  margin: 0;
+}
+.chapters-intro nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.chapters-intro nav a { text-decoration: underline; text-underline-offset: 6px; color: #d8e5ff; }
+.network-chapter {
+  --chapter-ink: #f8f6f4;
+  --chapter-muted: #d6dceb;
+  --chapter-accent: #9fc7ff;
+  --chapter-stroke: rgba(181, 202, 230, 0.25);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--chapter-ink);
+  border-block-start: 1px solid var(--chapter-stroke);
+}
+.network-chapter[data-network="Visa"] {
+  background: radial-gradient(ellipse at 80% 43%, #1d4282 0%, transparent 62%), #0c1428;
+}
+.network-chapter[data-network="Mastercard"] {
+  --chapter-accent: #ffc29d;
+  --chapter-muted: #edd9d2;
+  --chapter-stroke: rgba(226, 185, 165, 0.3);
+  background: radial-gradient(ellipse at 18% 58%, #6c3323 0%, transparent 66%), #1d141b;
+}
+.network-chapter[data-network="American Express"] {
+  --chapter-ink: #161d2e;
+  --chapter-muted: #2d384f;
+  --chapter-accent: #183e87;
+  --chapter-stroke: rgba(46, 59, 86, 0.22);
+  background: radial-gradient(ellipse at 81% 34%, #ffffff 0%, #e9ecf2 48%, #d4dae6 88%);
+}
+.network-chapter-inner {
+  display: grid;
+  grid-template-columns: minmax(270px, .82fr) minmax(0, 1.18fr);
+  gap: clamp(22px, 6vw, 105px);
+  align-items: center;
+  min-height: clamp(420px, 48vw, 680px);
+  padding-block: clamp(38px, 7vw, 92px);
+}
+.network-chapter[data-network="Mastercard"] .network-chapter-inner {
+  grid-template-columns: minmax(0, 1.12fr) minmax(270px, .88fr);
+}
+.network-chapter[data-network="Mastercard"] .network-chapter-art { grid-column: 1; grid-row: 1; }
+.network-chapter-copy { position: relative; z-index: 1; }
+.network-chapter-copy .eyebrow { color: var(--chapter-accent); margin-bottom: 10px; }
+.network-chapter-copy h3 {
+  margin: 0 0 12px;
+  color: var(--chapter-ink);
+  font: 500 clamp(34px, 4.6vw, 68px)/1.04 var(--serif);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.network-chapter-copy .network__intro { color: var(--chapter-muted); font-size: clamp(16px, 1.45vw, 20px); }
+.network-chapter-copy dl { display: grid; gap: 10px; margin-block: 22px; }
+.network-chapter-copy dl div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding-block: 9px 2px; border-top: 1px solid var(--chapter-stroke); }
+.network-chapter-copy dt { color: var(--chapter-accent); font: 700 13px/1.4 var(--sans); }
+.network-chapter-copy dd { color: var(--chapter-muted); font-size: 14px; line-height: 1.5; margin: 0; }
+.network-inspect { display: inline-block; color: var(--chapter-ink); border-bottom: 1px solid var(--chapter-accent); text-decoration: none; padding-bottom: 4px; font-weight: 600; }
+.network-inspect:hover { color: var(--chapter-accent); }
+.network-inspect:focus-visible, .network-chapter a:focus-visible { outline-color: var(--chapter-accent); }
+.network-chapter-art { position: relative; min-height: clamp(260px, 32vw, 470px); isolation: isolate; display: grid; place-items: center; perspective: 950px; }
+.network-scaffold { position: absolute; z-index: -1; inset: 2% 3%; border: 1px solid var(--chapter-stroke); }
+.network-chapter[data-network="Visa"] .network-scaffold {
+  transform: skewY(-10deg) rotate(-7deg);
+  background: repeating-linear-gradient(90deg, transparent 0 22%, rgba(164, 199, 243, 0.22) 23%, rgba(172, 191, 255, 0.08) 23.6%, transparent 24.7% 31%),
+    linear-gradient(150deg, rgba(140, 165, 221, 0.16), transparent 40%, rgba(184, 221, 255, 0.14) 72%, rgba(56, 108, 173, 0.34));
+  box-shadow: 38px 42px 80px rgba(7, 14, 33, 0.8);
+}
+.network-chapter[data-network="Mastercard"] .network-scaffold {
+  border-radius: 48% 48% 2% 2%;
+  background: repeating-radial-gradient(ellipse at 20% 35%, transparent 0 13px, rgba(255, 199, 150, 0.14) 15px, transparent 17px 27px),
+    linear-gradient(160deg, rgba(216, 127, 90, 0.25), rgba(72, 32, 41, 0.6) 49%, #231826);
+  box-shadow: -17px 24px 70px rgba(22, 14, 25, 0.64);
+}
+.network-chapter[data-network="American Express"] .network-scaffold {
+  inset: 0 10%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at 50% 50%, transparent 0 13px, rgba(82, 95, 127, 0.13) 14px, transparent 15px 32px),
+    radial-gradient(circle, #fffefd 10%, #d4d8e3 69%, #aeb6cb);
+  box-shadow: 18px 22px 100px rgba(91, 106, 157, 0.27);
+}
+.network-chapter-art img {
+  width: clamp(220px, 76%, 460px);
+  margin: 0;
+  border-radius: 16px;
+  transform: rotate(var(--chapter-rotate, -11deg)) rotateY(-12deg) translateY(-2%);
+  filter: drop-shadow(17px 26px 26px rgba(8, 10, 24, 0.44));
+  transition: transform 560ms cubic-bezier(.25, .7, .28, 1);
+}
+.network-chapter[data-network="Mastercard"] .network-chapter-art img { --chapter-rotate: 11deg; }
+.network-chapter[data-network="American Express"] .network-chapter-art img { --chapter-rotate: -8deg; }
+.network-chapter-art:hover img, .network-chapter:focus-within .network-chapter-art img {
+  transform: rotate(0) rotateY(0) translateY(-4%) scale(1.04);
+}
+.network-chapter-art > p {
+  position: absolute;
+  bottom: 4%;
+  right: 2%;
+  padding: 4px 10px;
+  border: 1px solid var(--chapter-stroke);
+  background: rgba(10, 14, 24, 0.55);
+  color: #f4f7ff;
+  font-size: 12px;
+}
+.network-chapter[data-network="American Express"] .network-chapter-art > p {
+  background: rgba(255, 255, 255, 0.82);
+  color: #172034;
+}
+
+/* REFERENCE 2 — INTERACTIVE HOLOGRAPHIC CARD STUDIO */
+.holo-section {
+  position: relative;
+  isolation: isolate;
+  color: #f6f4ff;
+  background:
+    radial-gradient(ellipse at 78% 36%, rgba(44, 214, 255, 0.18), transparent 52%),
+    radial-gradient(ellipse at 22% 76%, rgba(255, 174, 88, 0.16), transparent 54%),
+    #120e1e;
+}
+.holo-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(26px, 5vw, 72px);
+}
+.holo-copy .eyebrow { color: #7aeaff; }
+.holo-copy .section-title { color: #faf8ff; max-width: 11ch; }
+.holo-lead { color: #d6cee8; max-width: 42ch; margin-bottom: 20px; }
+.holo-networks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 14px;
+  border: 0;
+}
+.holo-networks label,
+.holo-toolbar button,
+.holo-hotspots button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border: 1px solid rgba(196, 178, 245, 0.36);
+  background: rgba(24, 18, 42, 0.88);
+  color: #f1ecff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.holo-networks label:hover,
+.holo-toolbar button:hover,
+.holo-hotspots button:hover {
+  border-color: #7aeaff;
+  background: rgba(38, 28, 66, 0.96);
+}
+.holo-networks label:has(input:checked),
+.holo-toolbar button[aria-pressed="true"],
+.holo-hotspots button[aria-pressed="true"] {
+  background: #f6efe4;
+  border-color: #f6efe4;
+  color: #161326;
+}
+.holo-networks label:has(input:focus-visible) {
+  outline: 2px solid #7aeaff;
+  outline-offset: 2px;
+}
+.holo-toolbar,
+.holo-hotspots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.holo-hotspot-detail {
+  padding: 14px 16px;
+  border: 1px solid rgba(196, 178, 245, 0.28);
+  background: rgba(18, 13, 32, 0.84);
+  color: #e6dff6;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.holo-stage {
+  position: relative;
+  aspect-ratio: 1.38;
+  overflow: hidden;
+  border: 1px solid rgba(182, 224, 255, 0.28);
+  background: linear-gradient(125deg, #ffb457 0%, #b17ae8 48%, #2be9ff 100%);
+  box-shadow: 0 28px 80px rgba(4, 3, 12, 0.65);
+}
+.holo-fallback,
+.holo-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+.holo-fallback {
+  display: grid;
+  place-items: center;
+  padding: 12%;
+}
+.holo-fallback img {
+  width: 78%;
+  height: auto;
+  border-radius: 16px;
+  transform: rotate(-11deg) rotateX(18deg);
+  filter: drop-shadow(0 24px 36px rgba(14, 10, 30, 0.55));
+}
+.holo-canvas-host {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.holo-canvas-host.is-dragging { cursor: grabbing; }
+.holo-webgl { display: block; width: 100%; height: 100%; }
+.holo-stage[data-renderer="webgl"] .holo-fallback { visibility: hidden; }
+.holo-stage-badge {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 4px 10px;
+  background: rgba(14, 11, 28, 0.78);
+  color: #f4f7ff;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* SCENE 8 — LIGHT EDITORIAL COMPARISON & COSTS */
+.comparison, .guidance-costs {
+  --text: #182032;
+  --surface: #ece9e3;
+  --muted: #344156;
+  --accent: #1d367a;
+  --amber: #60491e;
+  --line: rgba(28, 43, 70, 0.19);
+  color-scheme: light;
+  color: var(--text);
+  background: radial-gradient(ellipse at 90% 0%, #f6eef4 0%, transparent 50%), #f3f0ea;
+}
+.comparison-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+.comparison-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.comparison-focus button {
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid rgba(28, 43, 70, 0.34);
+  background: #ffffff;
+  color: #182032;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.comparison-focus button[aria-pressed="true"] {
+  background: #182032;
+  border-color: #182032;
+  color: #f7f4ee;
+}
+.comparison-table [data-emphasized="true"] {
+  background-color: #e6deea;
+}
+.row-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 6px;
+}
+.row-tip__trigger {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 43, 70, 0.4);
+  background: #ffffff;
+  color: #182032;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.row-tip__bubble {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  width: min(260px, 65vw);
+  padding: 9px 11px;
+  border: 1px solid rgba(28, 43, 70, 0.25);
+  background: #182032;
+  color: #f6f4ee;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  box-shadow: 0 10px 24px rgba(10, 14, 24, 0.25);
+}
+.comparison .comparison-table :is(tbody tr:hover, tbody tr:focus-within) :is(th, td) { background-color: #e4dce6; }
+.comparison .comparison-table :is(thead th, tbody td):hover { background-color: #ded6e8; }
+.comparison a:hover, .guidance-costs a:hover { color: #101b4a; }
+.guidance-costs { background: linear-gradient(148deg, #f8efe2, #f1e9e7 63%, #e1dfea); }
+
+.finder-section {
+  --finder-light: #204a52;
+  background: radial-gradient(ellipse at 92% 28%, var(--finder-light), transparent 62%), #0e171e;
+  transition: --finder-light 450ms ease;
+}
+.finder-section[data-finder-network="Visa"] { --finder-light: #183e68; }
+.finder-section[data-finder-network="Mastercard"] { --finder-light: #60382a; }
+.finder-section[data-finder-network="American Express"] { --finder-light: #39475f; }
+.sample-section { background: linear-gradient(109deg, #16222c, #111622 59%, #251a28); }
+.sample-issuer { display: flex; align-items: center; gap: 8px; }
+.sample-issuer-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--issuer-tone, #374868);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.guidance-security { background: radial-gradient(ellipse at 28% 47%, #15313e, transparent 70%), #0a151e; }
+.guidance-faq { background: radial-gradient(ellipse at 72% 5%, #322444, #19152b 62%); }
+.guidance-closing {
+  background:
+    radial-gradient(ellipse at 19% 12%, #3d3662 0%, transparent 57%),
+    radial-gradient(ellipse at 82% 34%, #6e3f32 0%, transparent 52%),
+    radial-gradient(ellipse at 41% 110%, #1e3b56, transparent 68%), #100d18;
+}
+.convergence-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 44px;
+  padding-block: 18px 24px;
+  max-width: 565px;
+}
+.convergence-art img {
+  width: 33%;
+  height: auto;
+  filter: drop-shadow(11px 25px 22px #090713);
+  border-radius: 12px;
+}
+.convergence-art img:first-child { transform: translateX(13%) rotate(-12deg); }
+.convergence-art img:nth-child(2) { z-index: 1; transform: translateY(-12%); }
+.convergence-art img:last-child { transform: translateX(-13%) rotate(12deg); }
+
+/* SCENE 7 — PAYMENT AUTHORISATION & SETTLEMENT FLOW */
+.how-it-works { background: radial-gradient(ellipse at 85% 12%, #442d48, transparent 58%), #171525; }
+.how-it-works__body { grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 5vw, 70px); }
+.flow-visual {
+  position: relative;
+  aspect-ratio: 2.35;
+  min-height: 155px;
+  max-height: 360px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #473a5e, #15172b 66%);
+  border: 1px solid rgba(181, 153, 198, 0.38);
+  margin-bottom: 16px;
+}
+.flow-visual-host, .flow-visual svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flow-visual canvas { display: block; width: 100%; height: 100%; }
+.flow-visual[data-renderer="webgl"] svg { visibility: hidden; }
+.flow-visual[data-renderer="static"] canvas { visibility: hidden; }
+.flow-toolbar { gap: 10px; }
+.flow-phase-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.flow-phase-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  background: rgba(143, 184, 255, 0.16);
+  border: 1px solid rgba(143, 184, 255, 0.35);
+  color: #cfe3ff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.flow-track button { min-height: 46px; border-color: #a48eb9; background: #1e1c31; }
+.flow-detail { background: #1c182c; border-color: rgba(164, 142, 185, 0.34); }
+.flow-toggle { background: #2d253d; }
+
+@media (max-width: 1000px) {
+  .network-chapter-inner,
+  .holo-layout { gap: 26px; }
+}
+@media (max-width: 900px) {
+  .how-it-works__body,
+  .holo-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .chapters-intro { padding-block: 48px 22px; }
+  .network-chapter-inner, .network-chapter[data-network="Mastercard"] .network-chapter-inner {
+    grid-template-columns: 1fr;
+    gap: 21px;
+    padding-block: 42px;
+  }
+  .network-chapter[data-network="Mastercard"] .network-chapter-art { grid-column: auto; grid-row: auto; }
+  .network-chapter-art { min-height: clamp(225px, 68vw, 370px); }
+  .network-chapter-copy dl div { grid-template-columns: 94px minmax(0, 1fr); gap: 10px; }
+  .network-chapter-art img { width: min(74%, 360px); }
+  .flow-visual { aspect-ratio: 1.85; }
+  .ribbon-stage::after {
+    background: linear-gradient(0deg, rgba(5, 7, 17, 0.94) 0%, rgba(5, 7, 17, 0.72) 55%, rgba(5, 7, 17, 0.3) 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-chapter-art img { transition: none; }
+}

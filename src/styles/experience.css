@@ -1,0 +1,133 @@
+@property --journey-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8fb8ff;
+}
+@property --finder-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #204a52;
+}
+:root {
+  --journey-light: #8fb8ff;
+  transition: --journey-light 550ms ease;
+}
+:root[data-scene="iridescence"] { --journey-light: #6ce8ff; }
+:root[data-scene="networks"] { --journey-light: #a6bfff; }
+:root[data-scene="holographic"] { --journey-light: #f4b777; }
+:root[data-scene="connectivity"] { --journey-light: #5ae8db; }
+:root[data-scene="flow"] { --journey-light: #b8b6ff; }
+:root[data-scene="compare"] { --journey-light: #3558b6; }
+:root[data-scene="finder"] { --journey-light: #7ae2c2; }
+:root[data-scene="closing"] { --journey-light: #efc28d; }
+.site-progress {
+  position: fixed;
+  z-index: 35;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--journey-light);
+  transform: scaleX(clamp(0, var(--scroll-progress, 0), 1));
+  transform-origin: left;
+  pointer-events: none;
+}
+.site-header--solid { border-bottom-color: color-mix(in srgb, var(--journey-light) 34%, #172032); }
+.desktop-nav > a:not(.button) { position: relative; }
+.desktop-nav > a:not(.button)::after {
+  position: absolute;
+  right: 0;
+  bottom: 7px;
+  left: 0;
+  height: 1px;
+  background: var(--journey-light);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 210ms ease;
+  content: '';
+}
+.desktop-nav > a:is(:focus-visible, :hover)::after { transform: scaleX(1); }
+.button {
+  background-image: linear-gradient(105deg, #f3f7ff, #a7cbff 45%, #f5d8bc 92%);
+  background-size: 170% 100%;
+  color: #0b1525;
+  transition: background-position 230ms ease, transform 230ms ease, box-shadow 230ms ease;
+}
+.button:hover { background-position: 100% 0; color: #0b1525; box-shadow: 0 10px 26px rgba(115, 157, 231, 0.28); }
+.button:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .studio-copy .button:hover, .guidance-closing .button:hover {
+    transform: translate(var(--button-pull-x, 0px), calc(var(--button-pull-y, 0px) - 2px));
+  }
+}
+.flow-demo { min-width: 0; }
+.flow-toolbar, .flow-detail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.flow-networks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+  border: 0;
+  font-size: 14px;
+}
+.flow-networks legend { color: #d1dbef; margin-bottom: 4px; }
+.flow-networks label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.flow-networks input { accent-color: #a8caff; }
+.flow-toggle {
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid #93a8cf;
+  background: #19243a;
+  color: #f3f5f8;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.flow-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-block: 16px;
+  padding: 0;
+  list-style: none;
+}
+.flow-track li { flex: 1 1 auto; }
+.flow-track button {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #748db6;
+  background: #182235;
+  color: #e3edff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 190ms ease, color 190ms ease;
+}
+.flow-track button[aria-pressed="true"], .flow-toggle[aria-pressed="true"] { background: #c4dcff; color: #10192a; }
+.flow-demo[data-network="Mastercard"] .flow-track button[aria-pressed="true"] { background: #ffcfaa; }
+.flow-demo[data-network="American Express"] .flow-track button[aria-pressed="true"] { background: #e2ebf7; }
+.flow-detail {
+  padding: 17px;
+  background: #101a2a;
+  border: 1px solid #364762;
+}
+.flow-detail > div { flex: 1 1 245px; }
+.flow-detail h3 { color: #f3f5f8; font-size: 22px; margin-bottom: 5px; }
+.flow-detail p { color: #cad7ed; }
+.flow-network-note { margin-top: 8px; }
+.flow-note { margin-top: 10px; }
+@media (max-width: 767px) {
+  .site-progress { height: 2px; }
+  .flow-track li { flex: 1 1 30%; }
+  .flow-detail { padding: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root, .finder-section { transition: none; }
+}
