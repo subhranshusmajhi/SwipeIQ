@@ -1,9 +1,11 @@
-import { GST_RATE, roundINR, simulateCardRewards, type MonthlyCategorySpend } from './calculators'
+import { GST_RATE, roundINR, simulateCardRewards, type MonthlyCategorySpend, type TataNeuUpiChannel } from './calculators'
 import type { IndianCard } from '../data/types'
 
 export type MerchantId =
   | 'amazon'
   | 'flipkart'
+  | 'myntra'
+  | 'cleartrip'
   | 'swiggy'
   | 'zomato'
   | 'groceries'
@@ -31,18 +33,20 @@ export interface SwipeOptionMeta {
 
 export const MERCHANTS: readonly SwipeOptionMeta[] = [
   { id: 'amazon', label: 'Amazon India', categoryGroup: 'Online Shopping', defaultAmount: 5000, note: 'Online e-commerce MCC; watch ICICI Amazon Pay vs Cashback cards.' },
-  { id: 'flipkart', label: 'Flipkart', categoryGroup: 'Online Shopping', defaultAmount: 5000, note: 'Preferred co-brand rates (Axis Flipkart) vs general 5% online cards.' },
-  { id: 'swiggy', label: 'Swiggy / Instamart', categoryGroup: 'Food & Grocery', defaultAmount: 1500, note: 'Check HDFC Swiggy 10% (₹1,500 cap) vs HSBC Live+ 10%.' },
+  { id: 'flipkart', label: 'Flipkart', categoryGroup: 'Online Shopping', defaultAmount: 5000, note: 'Flipkart Axis earns 5% (₹4,000/statement-quarter cap; excludes Flipkart Health & gift cards).' },
+  { id: 'myntra', label: 'Myntra', categoryGroup: 'Online Shopping', defaultAmount: 4000, note: 'Flipkart Axis earns 7.5% on eligible Myntra spends up to its separate ₹4,000/statement-quarter cap.' },
+  { id: 'cleartrip', label: 'Cleartrip', categoryGroup: 'Travel & Forex', defaultAmount: 10000, note: 'Flipkart Axis earns 5% on Cleartrip up to its separate ₹4,000/statement-quarter cap.' },
+  { id: 'swiggy', label: 'Swiggy / Instamart', categoryGroup: 'Food & Grocery', defaultAmount: 1500, note: 'Check HDFC Swiggy 10% (₹1,500 cap) vs HSBC Live+ 10% (Axis Flipkart 4% excludes Instamart).' },
   { id: 'zomato', label: 'Zomato', categoryGroup: 'Food & Grocery', defaultAmount: 1500, note: 'Dining/food delivery MCC; excluded on Swiggy-specific bonus pools.' },
   { id: 'groceries', label: 'Groceries / Blinkit / Zepto', categoryGroup: 'Food & Grocery', defaultAmount: 3000, note: 'Departmental/grocery MCC; HSBC Live+ and Tata Neu excel.' },
   { id: 'travel-flights', label: 'Flights & Airlines', categoryGroup: 'Travel & Forex', defaultAmount: 12000, note: 'Portal multipliers (SmartBuy / TravelEdge) vs direct airline Edge Miles.' },
   { id: 'hotels', label: 'Hotels & Stays', categoryGroup: 'Travel & Forex', defaultAmount: 10000, note: 'Direct hotel bookings vs bank travel portals; check points cap.' },
   { id: 'fuel', label: 'Fuel Pump (Petrol/Diesel)', categoryGroup: 'Bills, Fuel & Mandatory', defaultAmount: 3000, note: '1% surcharge waiver only reimburses base surcharge; 18% GST on surcharge is rarely refunded.' },
   { id: 'utilities', label: 'Electricity / Gas / Bills', categoryGroup: 'Bills, Fuel & Mandatory', defaultAmount: 4000, note: 'Most cashback cards exclude utility MCCs; Axis ACE (via GPay), Tata Neu, or BizFirst cover bills.' },
-  { id: 'insurance', label: 'Insurance Premium', categoryGroup: 'Bills, Fuel & Mandatory', defaultAmount: 15000, note: 'Excluded on almost all core cashback cards; Tata Neu Infinity (up to daily/monthly cap) & Standard Chartered Smart apply.' },
+  { id: 'insurance', label: 'Insurance Premium', categoryGroup: 'Bills, Fuel & Mandatory', defaultAmount: 15000, note: 'Excluded on almost all core cashback cards; Tata Neu Infinity (up to 2,000/mo Non-UPI cap) & Standard Chartered Smart apply.' },
   { id: 'education', label: 'Education / Tuition', categoryGroup: 'Bills, Fuel & Mandatory', defaultAmount: 20000, note: 'Third-party education apps often incur 1% convenience fees + reward exclusions.' },
-  { id: 'upi-merchant', label: 'Local Store UPI QR (P2M)', categoryGroup: 'UPI & Retail', defaultAmount: 1000, note: 'Requires a RuPay Credit Card or Bank Debit Card linked to UPI.' },
-  { id: 'international-fx', label: 'International Currency Spend', categoryGroup: 'Travel & Forex', defaultAmount: 25000, note: '3.5% forex markup + 18% GST (= 4.13%) wipes out rewards on standard cards; 0% forex cards save thousands.' },
+  { id: 'upi-merchant', label: 'Local Store UPI QR (P2M)', categoryGroup: 'UPI & Retail', defaultAmount: 1000, note: 'Requires RuPay Credit or Bank Debit card on UPI; Tata Neu Infinity rate depends on Tata Neu UPI ID (1.5%) vs third-party app (0.5%).' },
+  { id: 'international-fx', label: 'International Currency Spend', categoryGroup: 'Travel & Forex', defaultAmount: 25000, note: 'Standard 3.5% (+18% GST = 4.13%) vs 1.99% (+18% GST = 2.35%) vs 0% forex cards.' },
   { id: 'general-online', label: 'Other Online Websites', categoryGroup: 'Online Shopping', defaultAmount: 4000, note: 'Broad online MCC eligible on SBI Cashback (subject to ₹2,000/mo online cap).' },
   { id: 'general-offline', label: 'Offline POS Store', categoryGroup: 'UPI & Retail', defaultAmount: 3000, note: 'Physical swipe machine; base reward rate dominates unless offline dining/supermarket applies.' },
 ]
@@ -54,6 +58,7 @@ export interface SwipeQuery {
   redemptionMode: RedemptionMode
   monthlyCapUsedPct: number // 0..100
   selectedCards: readonly IndianCard[]
+  upiChannel?: TataNeuUpiChannel
 }
 
 export interface SwipeResult {
@@ -109,12 +114,21 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
 
     if (query.merchantId === 'international-fx') {
       const fxPct = card.foreignTransactionFee ?? 3.5
-      const fxDrag = roundINR(amount * (fxPct / 100) * (1 + GST_RATE))
-      const sim = simulateCardRewards(card, { ...ZERO_SPEND, onlineShopping: amount })
+      const fxBase = roundINR(amount * (fxPct / 100))
+      const fxGst = roundINR(fxBase * GST_RATE)
+      const fxDrag = roundINR(fxBase + fxGst)
+      const intlZeroRewards = card.id === 'icici-amazon-pay' || card.id === 'federal-scapia'
+      const sim = intlZeroRewards
+        ? { monthlyRewards: 0 }
+        : simulateCardRewards(card, { ...ZERO_SPEND, onlineShopping: amount })
       const rawReward = roundINR(sim.monthlyRewards * capHeadroomFraction)
       const net = roundINR(rawReward - fxDrag)
-      steps.push(`Simulated base/online reward before cap throttle: ₹${rawReward}.`)
-      steps.push(`Forex markup (${fxPct}% + 18% GST = ${(fxPct * 1.18).toFixed(2)}%) deducts ₹${fxDrag}.`)
+      steps.push(
+        card.id === 'icici-amazon-pay'
+          ? '0% rewards on international transactions (effective 11 Oct 2025 per ICICI Amazon Pay T&Cs).'
+          : `Simulated base/online reward before cap throttle: ₹${rawReward}.`,
+      )
+      steps.push(`Base forex markup (${fxPct}% = ₹${fxBase}) + 18% GST (₹${fxGst}) deducts ₹${fxDrag} total.`)
       return {
         card,
         isEligible: true,
@@ -123,7 +137,7 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
         feeOrForexDragInr: fxDrag,
         netRewardInr: net,
         effectiveRatePct: amount > 0 ? roundINR((net / amount) * 100) : 0,
-        capWarning: fxPct > 0 ? `${card.foreignTransactionFee ?? 3.5}% + GST forex markup erodes net return.` : '0% forex markup applied.',
+        capWarning: fxPct > 0 ? `${fxPct}% base markup + 18% GST separately (${(fxPct * 1.18).toFixed(2)}% eff.).` : '0% forex markup applied.',
         explanationSteps: steps,
         sourceUrl,
       }
@@ -153,11 +167,11 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
 
     // Standard merchant mapping
     let bucket: keyof MonthlyCategorySpend = 'generalOffline'
-    if (query.merchantId === 'amazon' || query.merchantId === 'flipkart' || query.merchantId === 'general-online') {
+    if (query.merchantId === 'amazon' || query.merchantId === 'flipkart' || query.merchantId === 'myntra' || query.merchantId === 'general-online') {
       bucket = 'onlineShopping'
     } else if (query.merchantId === 'swiggy' || query.merchantId === 'zomato' || query.merchantId === 'groceries') {
       bucket = 'diningGroceries'
-    } else if (query.merchantId === 'travel-flights' || query.merchantId === 'hotels') {
+    } else if (query.merchantId === 'travel-flights' || query.merchantId === 'hotels' || query.merchantId === 'cleartrip') {
       bucket = 'travelPortal'
     } else if (query.merchantId === 'utilities') {
       bucket = 'utilitiesBills'
@@ -175,12 +189,38 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
         : 0.5
 
     let customRatePct: number | null = null
+    let customMerchantCapInr: number | null = null
     if (query.merchantId === 'amazon' && card.id === 'icici-amazon-pay') {
       customRatePct = 5
       steps.push('5% unlimited Amazon Pay cashback for Prime members (3% non-Prime).')
-    } else if (query.merchantId === 'flipkart' && card.id === 'axis-flipkart') {
-      customRatePct = 5
-      steps.push('5% cashback directly on Flipkart.')
+    } else if (query.merchantId === 'flipkart' && card.id === 'axis-flipkart' && query.channel !== 'upi') {
+      customRatePct = amount >= 100 ? 5 : 0
+      customMerchantCapInr = 4000
+      steps.push(amount >= 100 ? '5% cashback directly on Flipkart (up to separate ₹4,000/statement-quarter cap; excl. Flipkart Health/gift cards).' : 'No cashback on Flipkart Axis transactions below ₹100.')
+    } else if (query.merchantId === 'myntra' && card.id === 'axis-flipkart' && query.channel !== 'upi') {
+      customRatePct = amount >= 100 ? 7.5 : 0
+      customMerchantCapInr = 4000
+      steps.push(amount >= 100 ? '7.5% cashback on Myntra (up to separate ₹4,000/statement-quarter cap; excl. gift cards & gold).' : 'No cashback on Flipkart Axis transactions below ₹100.')
+    } else if (query.merchantId === 'cleartrip' && card.id === 'axis-flipkart' && query.channel !== 'upi') {
+      customRatePct = amount >= 100 ? 5 : 0
+      customMerchantCapInr = 4000
+      steps.push(amount >= 100 ? '5% cashback on Cleartrip (up to separate ₹4,000/statement-quarter cap).' : 'No cashback on Flipkart Axis transactions below ₹100.')
+    } else if ((query.channel === 'upi' || query.merchantId === 'upi-merchant') && card.id === 'hdfc-tata-neu-infinity') {
+      if (query.merchantId === 'education' || query.merchantId === 'insurance') {
+        customRatePct = query.merchantId === 'insurance' ? 0.5 : 0
+      } else if (query.upiChannel === 'tata-neu-upi') {
+        customRatePct = 1.5
+        customMerchantCapInr = 500
+        steps.push('1.5% NeuCoins (0.5% base + 1% Tata Neu UPI ID bonus), sharing the 500 NeuCoins/calendar month UPI cap.')
+      } else if (query.upiChannel === 'third-party-upi') {
+        customRatePct = 0.5
+        customMerchantCapInr = 500
+        steps.push('0.5% NeuCoins on third-party UPI apps (GPay, PhonePe, CRED), sharing the 500 NeuCoins/calendar month UPI cap.')
+      } else {
+        customRatePct = 0.5
+        customMerchantCapInr = 500
+        steps.push('UPI channel not specified: assumed 0.5% base UPI rate (use Tata Neu UPI ID for 1.5%; shared 500 NeuCoins/calendar month cap).')
+      }
     } else if (query.merchantId === 'swiggy' && card.id === 'hdfc-swiggy') {
       customRatePct = 10
       steps.push('10% cashback on Swiggy food/Instamart (capped at ₹1,500/month).')
@@ -192,7 +232,7 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
       steps.push('3% CashPoints on SmartPay utility/tax spends (capped at ₹500/cycle).')
     } else if (query.merchantId === 'insurance' && card.id === 'hdfc-tata-neu-infinity') {
       customRatePct = 5
-      steps.push('5% NeuCoins via Tata Neu app bill pay / 1.5% direct insurance (subject to daily/monthly cap).')
+      steps.push('5% NeuCoins via Tata Neu app bill pay / 1.5% direct insurance (up to 2,000 NeuCoins/mo Non-UPI cap).')
     } else if (query.merchantId === 'insurance' && card.id === 'sc-smart') {
       customRatePct = 2
       steps.push('2% cashback on online spends including insurance up to ₹1,000/month.')
@@ -212,13 +252,22 @@ export function evaluateSwipeOptions(query: SwipeQuery): SwipeResult[] {
       steps.push('GyFTR SmartBuy instant voucher multiplier (after ~2.5%+GST convenience fees on popular Amazon/Flipkart vouchers, net yield drops ~3%).')
     }
 
-    const probeSpend = { ...ZERO_SPEND, [bucket]: amount }
+    const probeSpend: MonthlyCategorySpend = {
+      ...ZERO_SPEND,
+      [bucket]: amount,
+      ...(query.upiChannel ? { upiChannel: query.upiChannel } : {}),
+    }
     const sim = simulateCardRewards(card, probeSpend)
+    const uncappedCustom = roundINR(amount * ((customRatePct ?? 0) / 100))
     const calculatedGross = customRatePct !== null
-      ? roundINR(amount * (customRatePct / 100))
+      ? customMerchantCapInr !== null
+        ? Math.min(uncappedCustom, customMerchantCapInr)
+        : uncappedCustom
       : sim.monthlyRewards
 
-    const throttledGross = roundINR(calculatedGross * capHeadroomFraction)
+    const throttledGross = customRatePct !== null && customMerchantCapInr !== null
+      ? roundINR(Math.min(uncappedCustom, customMerchantCapInr * capHeadroomFraction))
+      : roundINR(calculatedGross * capHeadroomFraction)
     if (query.monthlyCapUsedPct >= 80 && throttledGross < calculatedGross) {
       capWarning = `Your ${query.monthlyCapUsedPct}% monthly cap usage reduces remaining reward headroom.`
     }

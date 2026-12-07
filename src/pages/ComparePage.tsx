@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cards, formatFeeWithGst, formatForeignFee, formatINR, formatISTDate } from '../data/cards'
+import { cards, formatFeeWithGst, formatForeignFeeWithGst, formatINR, formatISTDate, getVerificationBadge } from '../data/cards'
+import type { TataNeuUpiChannel } from '../lib/calculators'
 import { computeRealValue } from '../lib/realValueEngine'
 import { CardArtwork } from '../components/CardArtwork'
 import { IssuerIdentity } from '../components/IssuerIdentity'
@@ -25,6 +26,7 @@ export function ComparePage({ compareIds, onSetCompareIds, onSaveComparison }: C
   const [monthlyUpi, setMonthlyUpi] = useState(6000)
   const [monthlyTravel, setMonthlyTravel] = useState(6000)
   const [annualForex, setAnnualForex] = useState(30000)
+  const [upiChannel, setUpiChannel] = useState<TataNeuUpiChannel>('unknown')
   const [copiedUrl, setCopiedUrl] = useState(false)
 
   useEffect(() => {
@@ -65,11 +67,12 @@ export function ComparePage({ compareIds, onSetCompareIds, onSaveComparison }: C
             travelPortal: monthlyTravel,
             generalOffline: 4000,
             excludedSpend: 0,
+            upiChannel,
           },
           annualForeignSpendInr: annualForex,
         }),
       })),
-    [selectedCards, monthlyOnline, monthlyDiningGrocery, monthlyUpi, monthlyTravel, annualForex],
+    [selectedCards, monthlyOnline, monthlyDiningGrocery, monthlyUpi, monthlyTravel, annualForex, upiChannel],
   )
 
   const handleSlotChange = (index: number, newId: string) => {
@@ -174,6 +177,14 @@ export function ComparePage({ compareIds, onSetCompareIds, onSaveComparison }: C
             Annual Forex (₹/yr)
             <input type="number" min={0} step={5000} value={annualForex} onChange={(e) => setAnnualForex(Math.max(0, Number(e.target.value) || 0))} />
           </label>
+          <label className="sq-field">
+            RuPay UPI Channel
+            <select value={upiChannel} onChange={(e) => setUpiChannel(e.target.value as TataNeuUpiChannel)}>
+              <option value="unknown">Not specified (0.5% base assumption)</option>
+              <option value="tata-neu-upi">Tata Neu UPI ID (1.5% Tata Neu)</option>
+              <option value="third-party-upi">Third-Party UPI App (0.5%)</option>
+            </select>
+          </label>
         </div>
       </section>
 
@@ -253,10 +264,24 @@ export function ComparePage({ compareIds, onSetCompareIds, onSaveComparison }: C
               ))}
             </tr>
             <tr>
-              <th scope="row">Forex Markup (+18% GST)</th>
+              <th scope="row">Forex Markup (+18% GST separately)</th>
               {reports.map(({ card }) => (
-                <td key={card.id}>{formatForeignFee(card.foreignTransactionFee)}</td>
+                <td key={card.id}>{formatForeignFeeWithGst(card.foreignTransactionFee)}</td>
               ))}
+            </tr>
+            <tr>
+              <th scope="row">Verification Scope</th>
+              {reports.map(({ card }) => {
+                const badge = getVerificationBadge(card)
+                return (
+                  <td key={card.id}>
+                    <span className={`sq-pill sq-pill--${badge.tone}`}>{badge.label}</span>
+                    <div className="sq-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                      Last checked {formatISTDate(card.lastChecked ?? card.lastVerified)}
+                    </div>
+                  </td>
+                )
+              })}
             </tr>
             <tr>
               <th scope="row">Domestic Airport Lounge</th>

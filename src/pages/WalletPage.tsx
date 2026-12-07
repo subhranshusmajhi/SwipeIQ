@@ -233,6 +233,8 @@ export function WalletPage({
               eligibleSpendSoFarInr: note.ytdSpend,
               monthsElapsed: 6,
               annualFeeWithGstInr: annualFeeGst,
+              strictGreaterThan: card.annualFeeWaiverRule === 'conflict' || card.annualFeeWaiverRule === 'gt',
+              conflictNote: card.annualFeeWaiverConflictNote,
             })
             return (
               <article key={card.id} className="sq-card-listing">

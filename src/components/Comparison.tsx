@@ -4,8 +4,10 @@ import {
   cards,
   formatFeeWithGst,
   formatForeignFee,
+  formatForeignFeeWithGst,
   formatINR,
   formatISTDate,
+  getVerificationBadge,
   networks,
 } from '../data/cards'
 import type { IndianCard, Network } from '../data/types'
@@ -224,8 +226,8 @@ export function Comparison({
       },
       {
         label: 'Foreign Currency Markup',
-        tip: 'Percentage added on international transactions (+ 18% GST on markup).',
-        getValue: (c: IndianCard) => formatForeignFee(c.foreignTransactionFee),
+        tip: 'Base percentage added on international transactions (+ 18% GST on markup applied separately).',
+        getValue: (c: IndianCard) => formatForeignFeeWithGst(c.foreignTransactionFee),
       },
       {
         label: 'Welcome Benefits',
@@ -246,7 +248,7 @@ export function Comparison({
       },
       {
         label: 'Official Verification',
-        getValue: (c: IndianCard) => `Last Verified: ${formatISTDate(c.lastVerified)}`,
+        getValue: (c: IndianCard) => `${getVerificationBadge(c).label} · Last Verified: ${formatISTDate(c.lastVerified)}`,
       },
     ]
 

@@ -48,7 +48,7 @@ export interface FieldProvenance {
   section: string
   dateAccessed: string
   effectiveDate?: string
-  status: 'verified' | 'partial' | 'not-disclosed'
+  status: 'verified' | 'partial' | 'not-disclosed' | 'conflict'
 }
 
 export interface RedemptionOption {
@@ -62,6 +62,7 @@ export interface AcceleratedRewardTier {
   rateText: string
   effectiveRatePct?: number
   monthlyCapInr?: number | null
+  quarterlyCapInr?: number | null
   notes?: string
 }
 
@@ -115,6 +116,8 @@ export interface IndianCard {
   feeStructure: FeeStructure
   annualFeeWaiver: string
   annualFeeWaiverSpend: number | null
+  annualFeeWaiverRule?: 'gte' | 'gt' | 'conflict'
+  annualFeeWaiverConflictNote?: string
   addOnCardFee: string
   monthlyFinanceCharge: number | null
   annualizedFinanceCharge: number | null

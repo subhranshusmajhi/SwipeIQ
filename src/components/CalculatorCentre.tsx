@@ -11,6 +11,7 @@ import {
   optimizeMultiCardSpend,
   simulateCardRewards,
   type MonthlyCategorySpend,
+  type TataNeuUpiChannel,
 } from '../lib/calculators'
 import '../styles/financial-lab.css'
 
@@ -52,6 +53,7 @@ export function CalculatorCentre() {
     excludedSpend: 10000,
   })
   const [simCardId, setSimCardId] = useState('sbi-cashback')
+  const [simUpiChannel, setSimUpiChannel] = useState<TataNeuUpiChannel>('unknown')
 
   // Net Value state
   const [netCardId, setNetCardId] = useState('hdfc-tata-neu-infinity')
@@ -80,6 +82,7 @@ export function CalculatorCentre() {
 
   // Forex state
   const [fxAmount, setFxAmount] = useState(100000)
+  const [fxCardId, setFxCardId] = useState('custom')
   const [fxMarkup, setFxMarkup] = useState(3.5)
   const [dccMarkup, setDccMarkup] = useState(5.0)
 
@@ -102,8 +105,12 @@ export function CalculatorCentre() {
   const waiverCard = creditCards.find((c) => c.id === waiverCardId) ?? creditCards[0]
   const ptsCard = creditCards.find((c) => c.id === ptsCardId) ?? creditCards[0]
 
-  const simResult = useMemo(() => simulateCardRewards(simCard, spend), [simCard, spend])
-  const netSim = useMemo(() => simulateCardRewards(netCard, spend), [netCard, spend])
+  const effectiveSpend = useMemo(
+    () => ({ ...spend, upiChannel: simUpiChannel }),
+    [spend, simUpiChannel],
+  )
+  const simResult = useMemo(() => simulateCardRewards(simCard, effectiveSpend), [simCard, effectiveSpend])
+  const netSim = useMemo(() => simulateCardRewards(netCard, effectiveSpend), [netCard, effectiveSpend])
   const netResult = useMemo(
     () =>
       calculateAnnualNetValue({
@@ -125,6 +132,8 @@ export function CalculatorCentre() {
         eligibleSpendSoFarInr: spentSoFar,
         monthsElapsed,
         annualFeeWithGstInr: Math.round((waiverCard.annualFee ?? 0) * (waiverCard.gstApplicable ? 1.18 : 1)),
+        strictGreaterThan: waiverCard.annualFeeWaiverRule === 'conflict' || waiverCard.annualFeeWaiverRule === 'gt',
+        conflictNote: waiverCard.annualFeeWaiverConflictNote,
       }),
     [waiverCard, spentSoFar, monthsElapsed],
   )
@@ -229,6 +238,16 @@ export function CalculatorCentre() {
                     />
                   </label>
                 ))}
+                {simCard.id === 'hdfc-tata-neu-infinity' && (
+                  <label className="lab-field">
+                    <span>UPI ID channel (1.5% Tata Neu UPI vs 0.5% other UPI apps)</span>
+                    <select value={simUpiChannel} onChange={(e) => setSimUpiChannel(e.target.value as TataNeuUpiChannel)}>
+                      <option value="unknown">Not specified (shows 0.5% base assumption)</option>
+                      <option value="tata-neu-upi">Tata Neu UPI ID (1.5% up to 500/mo)</option>
+                      <option value="third-party-upi">Third-Party UPI App (0.5% up to 500/mo)</option>
+                    </select>
+                  </label>
+                )}
               </div>
               <div className="lab-result" data-network={simCard.network}>
                 <p className="lab-result-network">{simCard.network}</p>
@@ -278,10 +297,13 @@ export function CalculatorCentre() {
                 <dl>
                   <div><dt>Simulated annual rewards</dt><dd>{formatINR(netSim.annualRewards, true)}</dd></div>
                   <div><dt>Annual fee incl. 18% GST</dt><dd>-{formatINR(netResult.effectiveAnnualFeeWithGst, true)}</dd></div>
-                  <div><dt>Forex markup + 18% GST ({netCard.foreignTransactionFee ?? 0}%)</dt><dd>-{formatINR(netResult.forexCostWithGst, true)}</dd></div>
+                  <div><dt>Forex markup ({netCard.foreignTransactionFee ?? 0}% base + 18% GST separately)</dt><dd>-{formatINR(netResult.forexCostWithGst, true)}</dd></div>
                   <div className="lab-net"><dt>Net annual value</dt><dd>{formatINR(netResult.netAnnualValue, true)}</dd></div>
                   <div><dt>Sensitivity (+20% / −20% spend)</dt><dd>{formatINR(netResult.spendPlus20NetValue)} / {formatINR(netResult.spendMinus20NetValue)}</dd></div>
                 </dl>
+                {netCard.annualFeeWaiverConflictNote && (
+                  <p className="disclosure">{netCard.annualFeeWaiverConflictNote}</p>
+                )}
               </div>
             </div>
           )}
@@ -315,6 +337,9 @@ export function CalculatorCentre() {
                   <div><dt>Required pace ({waiverResult.monthsRemaining} mo left)</dt><dd>{formatINR(waiverResult.requiredMonthlyPaceInr)}/mo</dd></div>
                 </dl>
                 <p className="disclosure">{waiverResult.advisoryNote}</p>
+                {waiverCard.annualFeeWaiverConflictNote && (
+                  <p className="disclosure">{waiverCard.annualFeeWaiverConflictNote}</p>
+                )}
               </div>
             </div>
           )}
@@ -377,8 +402,31 @@ export function CalculatorCentre() {
           {activeTab === 'forex' && (
             <div className="calc-grid">
               <div className="calc-inputs">
+                <label className="lab-field">
+                  <span>Load verified card forex markup (optional)</span>
+                  <select
+                    value={fxCardId}
+                    onChange={(e) => {
+                      const nextId = e.target.value
+                      setFxCardId(nextId)
+                      const match = cards.find((c) => c.id === nextId)
+                      if (match && match.foreignTransactionFee !== null) {
+                        setFxMarkup(match.foreignTransactionFee)
+                      }
+                    }}
+                  >
+                    <option value="custom">Custom markup rate</option>
+                    {cards
+                      .filter((c) => c.foreignTransactionFee !== null)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.foreignTransactionFee}% base)
+                        </option>
+                      ))}
+                  </select>
+                </label>
                 <label className="lab-field"><span>International purchase (₹ equivalent)</span><input type="number" min={0} value={fxAmount} onChange={(e) => setFxAmount(Math.max(0, Number(e.target.value) || 0))} /></label>
-                <label className="lab-field"><span>Issuer forex markup (%)</span><input type="number" min={0} max={5} step={0.1} value={fxMarkup} onChange={(e) => setFxMarkup(Math.max(0, Number(e.target.value) || 0))} /></label>
+                <label className="lab-field"><span>Issuer forex markup (%)</span><input type="number" min={0} max={5} step={0.01} value={fxMarkup} onChange={(e) => { setFxCardId('custom'); setFxMarkup(Math.max(0, Number(e.target.value) || 0)) }} /></label>
                 <label className="lab-field"><span>Dynamic Currency Conversion (DCC) spread (%)</span><input type="number" min={0} max={10} step={0.5} value={dccMarkup} onChange={(e) => setDccMarkup(Math.max(0, Number(e.target.value) || 0))} /></label>
               </div>
               <div className="lab-result">

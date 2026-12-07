@@ -6,6 +6,7 @@ import {
   formatForeignFee,
   formatINR,
   formatISTDate,
+  getVerificationBadge,
   networks,
 } from '../data/cards'
 import { fintechPartnerDisclosure, issuers } from '../data/issuers'
@@ -378,7 +379,7 @@ export function CardDirectory({
                           <span className={`fee-pill fee-pill--${feeBadge.tone}`}>{feeBadge.text}</span>
                           {card.rupayUpiSupport && <span className="fee-pill fee-pill--upi">UPI Enabled</span>}
                           <span className={`verify-pill verify-pill--${card.verificationStatus}`}>
-                            {card.verificationStatus === 'verified' ? 'Official MITC Verified' : 'Partial MITC / Protected'}
+                            {getVerificationBadge(card).label}
                           </span>
                         </div>
 

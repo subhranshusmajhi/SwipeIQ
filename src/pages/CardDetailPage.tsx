@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { formatFeeWithGst, formatForeignFee, formatINR, formatISTDate } from '../data/cards'
+import { formatFeeWithGst, formatForeignFee, formatForeignFeeWithGst, formatINR, formatISTDate, getVerificationBadge } from '../data/cards'
 import { getCardVisualProfile } from '../data/cardVisuals'
 import { policyChanges } from '../data/changes'
 import type { IndianCard } from '../data/types'
+import type { TataNeuUpiChannel } from '../lib/calculators'
 import { computeRealValue } from '../lib/realValueEngine'
 import { CardArtwork } from '../components/CardArtwork'
 import { IssuerIdentity } from '../components/IssuerIdentity'
@@ -129,9 +130,11 @@ export function CardDetailPage({
   const [monthlyUtilities, setMonthlyUtilities] = useState(4000)
   const [monthlyOther, setMonthlyOther] = useState(5000)
   const [monthlyForeign, setMonthlyForeign] = useState(0)
+  const [upiChannel, setUpiChannel] = useState<TataNeuUpiChannel>('unknown')
 
   const inCompare = compareIds.includes(card.id)
   const isSaved = savedIds.includes(card.id)
+  const badge = getVerificationBadge(card)
   const relatedChanges = useMemo(
     () => policyChanges.filter((ch) => ch.cardIds.includes(card.id)),
     [card.id],
@@ -149,6 +152,7 @@ export function CardDetailPage({
           travelPortal: monthlyTravel,
           generalOffline: monthlyOther,
           excludedSpend: 0,
+          upiChannel,
         },
         annualForeignSpendInr: monthlyForeign * 12,
       }),
@@ -162,6 +166,7 @@ export function CardDetailPage({
       monthlyUtilities,
       monthlyOther,
       monthlyForeign,
+      upiChannel,
     ],
   )
 
@@ -201,12 +206,8 @@ export function CardDetailPage({
             <span className="sq-pill sq-pill--cobalt">{card.productCategory.toUpperCase()}</span>
             <span className="sq-pill sq-pill--slate"><NetworkIdentity network={card.network} /></span>
             {card.rupayUpiSupport && <span className="sq-pill sq-pill--emerald">RuPay UPI Ready</span>}
-            <span
-              className={`sq-pill ${
-                card.verificationStatus === 'verified' ? 'sq-pill--emerald' : 'sq-pill--amber'
-              }`}
-            >
-              {card.verificationStatus === 'verified' ? 'MITC & Page Verified' : 'Partially Verified'}
+            <span className={`sq-pill sq-pill--${badge.tone}`}>
+              {badge.label}
             </span>
           </div>
 
@@ -217,7 +218,7 @@ export function CardDetailPage({
             <IssuerIdentity card={card} />
             <span className="sq-muted" style={{ fontSize: 13 }}>
               Last checked <time dateTime={card.lastChecked ?? card.lastVerified}>{formatISTDate(card.lastChecked ?? card.lastVerified)}</time>
-              {' · '}MITC verified <time dateTime={card.lastVerified}>{formatISTDate(card.lastVerified)}</time>
+              {' · '}{badge.label}: <time dateTime={card.lastVerified}>{formatISTDate(card.lastVerified)}</time>
               {relatedChanges[0] ? ` · Latest change effective ${formatISTDate(relatedChanges[0].effectiveDate)}` : ''}
             </span>
           </div>
@@ -233,8 +234,8 @@ export function CardDetailPage({
               <strong>{formatFeeWithGst(card.annualFee, card.gstApplicable)}</strong>
             </div>
             <div className="sq-kpi">
-              <span>Forex Markup (+18% GST)</span>
-              <strong>{formatForeignFee(card.foreignTransactionFee)}</strong>
+              <span>Forex Markup (+18% GST separately)</span>
+              <strong>{formatForeignFeeWithGst(card.foreignTransactionFee)}</strong>
             </div>
             <div className="sq-kpi">
               <span>Base Reward Rate</span>
@@ -362,7 +363,14 @@ export function CardDetailPage({
               </tr>
               <tr>
                 <th scope="row">Renewal Waiver Rule</th>
-                <td>{card.annualFeeWaiver}</td>
+                <td>
+                  {card.annualFeeWaiver}
+                  {card.annualFeeWaiverConflictNote && (
+                    <div className="sq-catch-box" style={{ marginTop: 8 }}>
+                      <strong>Flagged Official Source Conflict:</strong> {card.annualFeeWaiverConflictNote}
+                    </div>
+                  )}
+                </td>
               </tr>
               <tr>
                 <th scope="row">Add-on Card Fee</th>
@@ -437,7 +445,7 @@ export function CardDetailPage({
               <tr>
                 <th>Spend Category / Partner</th>
                 <th>Published Rate</th>
-                <th>Monthly Cap</th>
+                <th>Monthly / Quarterly Cap</th>
                 <th>Notes</th>
               </tr>
             </thead>
@@ -449,9 +457,11 @@ export function CardDetailPage({
                     <strong>{tier.rateText}</strong> ({tier.effectiveRatePct}%)
                   </td>
                   <td>
-                    {tier.monthlyCapInr !== null && tier.monthlyCapInr !== undefined
-                      ? formatINR(tier.monthlyCapInr)
-                      : 'No monthly INR cap published'}
+                    {tier.quarterlyCapInr !== null && tier.quarterlyCapInr !== undefined
+                      ? `${formatINR(tier.quarterlyCapInr)} / statement qtr`
+                      : tier.monthlyCapInr !== null && tier.monthlyCapInr !== undefined
+                        ? `${formatINR(tier.monthlyCapInr)} / month`
+                        : 'No INR cap published'}
                   </td>
                   <td>{tier.notes ?? 'See MITC terms'}</td>
                 </tr>
@@ -747,6 +757,16 @@ export function CardDetailPage({
               onChange={(e) => setMonthlyForeign(Math.max(0, Number(e.target.value) || 0))}
             />
           </label>
+          {card.id === 'hdfc-tata-neu-infinity' && (
+            <label className="sq-field" style={{ gridColumn: '1 / -1' }}>
+              UPI Channel (affects rate: 1.5% Tata Neu UPI ID vs 0.5% other UPI apps)
+              <select value={upiChannel} onChange={(e) => setUpiChannel(e.target.value as TataNeuUpiChannel)}>
+                <option value="unknown">Not specified (models conservative 0.5% base UPI assumption)</option>
+                <option value="tata-neu-upi">Tata Neu UPI ID (1.5% NeuCoins, 500/mo cap)</option>
+                <option value="third-party-upi">Third-Party UPI App — GPay, PhonePe, CRED (0.5%, 500/mo cap)</option>
+              </select>
+            </label>
+          )}
         </div>
 
         <div className="sq-detail-kpis">
@@ -779,6 +799,13 @@ export function CardDetailPage({
               <li key={line}>{line}</li>
             ))}
           </ul>
+          {valueReport.assumptions.length > 0 && (
+            <ul style={{ margin: '4px 0 0', paddingLeft: '1.2em', fontSize: 13 }} className="sq-muted">
+              {valueReport.assumptions.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
           {valueReport.incompleteDataWarning && (
             <div className="sq-catch-box">{valueReport.incompleteDataWarning}</div>
           )}
@@ -842,6 +869,16 @@ export function CardDetailPage({
                   </a>
                 </td>
               </tr>
+              {card.rewardsTermsUrl && card.rewardsTermsUrl !== card.officialProductUrl && card.rewardsTermsUrl !== card.mitcUrl && (
+                <tr>
+                  <th scope="row">Official Rewards Terms &amp; Conditions</th>
+                  <td>
+                    <a href={card.rewardsTermsUrl} target="_blank" rel="noopener noreferrer">
+                      {card.rewardsTermsUrl} ↗
+                    </a>
+                  </td>
+                </tr>
+              )}
               <tr>
                 <th scope="row">Official Application Link</th>
                 <td>

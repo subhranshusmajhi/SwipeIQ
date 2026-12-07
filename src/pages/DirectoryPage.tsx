@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cards, formatFeeWithGst, formatForeignFee, formatINR, formatISTDate, networks } from '../data/cards'
+import { cards, formatFeeWithGst, formatForeignFeeWithGst, formatINR, formatISTDate, getVerificationBadge, networks } from '../data/cards'
 import { issuers } from '../data/issuers'
 import type { Network, ProductCategory } from '../data/types'
 import { searchCardsWithTolerance } from '../lib/search'
@@ -277,6 +277,7 @@ export function DirectoryPage({
         {filtered.map((card) => {
           const inCompare = compareIds.includes(card.id)
           const isSaved = favoriteIds.includes(card.id)
+          const badge = getVerificationBadge(card)
 
           return (
             <article key={card.id} id={`dir-card-${card.id}`} className="sq-card-listing">
@@ -287,8 +288,8 @@ export function DirectoryPage({
                   <span className="sq-pill sq-pill--cobalt"><NetworkIdentity network={card.network} /></span>
                   <span className="sq-pill sq-pill--slate">{card.productCategory.toUpperCase()}</span>
                   {card.rupayUpiSupport && <span className="sq-pill sq-pill--emerald">RuPay UPI Ready</span>}
-                  <span className={`sq-pill ${card.verificationStatus === 'verified' ? 'sq-pill--emerald' : 'sq-pill--amber'}`}>
-                    {card.verificationStatus === 'verified' ? 'MITC Verified' : 'Partial MITC'}
+                  <span className={`sq-pill sq-pill--${badge.tone}`}>
+                    {badge.label}
                   </span>
                 </div>
 
@@ -300,7 +301,7 @@ export function DirectoryPage({
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', marginBottom: 10 }}>
                   <IssuerIdentity card={card} compact />
                   <span className="sq-muted" style={{ fontSize: 13 }}>
-                    Joining: <strong>{formatFeeWithGst(card.joiningFee, card.gstApplicable)}</strong> · Annual: <strong>{formatFeeWithGst(card.annualFee, card.gstApplicable)}</strong> · Forex: <strong>{formatForeignFee(card.foreignTransactionFee)}</strong>
+                    Joining: <strong>{formatFeeWithGst(card.joiningFee, card.gstApplicable)}</strong> · Annual: <strong>{formatFeeWithGst(card.annualFee, card.gstApplicable)}</strong> · Forex: <strong>{formatForeignFeeWithGst(card.foreignTransactionFee)}</strong>
                   </span>
                 </div>
 

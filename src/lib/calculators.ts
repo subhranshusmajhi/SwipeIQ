@@ -9,6 +9,8 @@ export function roundINR(value: number): number {
 // ---------------------------------------------------------------------------
 // 1. CASHBACK SIMULATOR (Category Spend + Monthly/Annual Caps + Exclusions)
 // ---------------------------------------------------------------------------
+export type TataNeuUpiChannel = 'tata-neu-upi' | 'third-party-upi' | 'unknown'
+
 export interface MonthlyCategorySpend {
   onlineShopping: number
   diningGroceries: number
@@ -18,6 +20,152 @@ export interface MonthlyCategorySpend {
   travelPortal: number
   generalOffline: number
   excludedSpend: number // rent, wallet loads, education, govt, etc.
+  upiChannel?: TataNeuUpiChannel
+  tataNeuUpiSpend?: number
+  thirdPartyUpiSpend?: number
+  flipkartSpend?: number
+  cleartripSpend?: number
+  myntraSpend?: number
+}
+
+export interface TataNeuUpiInput {
+  tataNeuUpiSpendInr: number
+  thirdPartyUpiSpendInr: number
+  excludedUpiSpendInr?: number
+  priorNeuCoinsUsedThisMonth?: number
+}
+
+export interface TataNeuUpiResult {
+  totalNeuCoins: number
+  tataNeuUpiCoinsBeforeCap: number
+  thirdPartyUpiCoinsBeforeCap: number
+  capHit: boolean
+  remainingCapNeuCoins: number
+  assumptions: string[]
+}
+
+export const TATA_NEU_UPI_MONTHLY_CAP = 500
+
+export function simulateTataNeuUpiRewards(input: TataNeuUpiInput): TataNeuUpiResult {
+  const tataSpend = Math.max(0, input.tataNeuUpiSpendInr)
+  const thirdPartySpend = Math.max(0, input.thirdPartyUpiSpendInr)
+  const priorUsed = Math.max(0, input.priorNeuCoinsUsedThisMonth ?? 0)
+  const remainingCap = Math.max(0, TATA_NEU_UPI_MONTHLY_CAP - priorUsed)
+
+  const tataNeuUpiCoinsBeforeCap = roundINR(tataSpend * 0.015)
+  const thirdPartyUpiCoinsBeforeCap = roundINR(thirdPartySpend * 0.005)
+  const uncappedTotal = tataNeuUpiCoinsBeforeCap + thirdPartyUpiCoinsBeforeCap
+  const totalNeuCoins = roundINR(Math.min(uncappedTotal, remainingCap))
+  const capHit = uncappedTotal > remainingCap
+
+  const assumptions = [
+    'Effective 1 Aug 2024: eligible UPI spends earn 0.5% via third-party UPI IDs and 1.5% (0.5% + 1%) via Tata Neu UPI ID under one shared 500 NeuCoins/calendar month cap.',
+    'Excluded UPI spends (fuel, rent, wallet loads, gift cards, govt, 3rd-party education apps, MCC-5816 skill gaming) earn 0 NeuCoins.',
+  ]
+
+  return {
+    totalNeuCoins,
+    tataNeuUpiCoinsBeforeCap,
+    thirdPartyUpiCoinsBeforeCap,
+    capHit,
+    remainingCapNeuCoins: roundINR(Math.max(0, remainingCap - totalNeuCoins)),
+    assumptions,
+  }
+}
+
+export interface FlipkartAxisCycleInput {
+  statementQuarter: string
+  flipkartInr?: number
+  cleartripInr?: number
+  myntraInr?: number
+  preferredInr?: number
+  otherEligibleInr?: number
+  excludedInr?: number
+  belowMinTxnInr?: number
+}
+
+export interface FlipkartAxisCycleResult {
+  statementQuarter: string
+  flipkartEarnedInr: number
+  cleartripEarnedInr: number
+  myntraEarnedInr: number
+  preferredEarnedInr: number
+  otherEarnedInr: number
+  totalCycleCashbackInr: number
+  capNotes: string[]
+}
+
+export interface FlipkartAxisSimulationResult {
+  cycles: FlipkartAxisCycleResult[]
+  totalCashbackInr: number
+  capNotes: string[]
+}
+
+export const FLIPKART_AXIS_QUARTERLY_MERCHANT_CAP = 4000
+
+export function simulateFlipkartAxisQuarterlyRewards(
+  cycles: readonly FlipkartAxisCycleInput[],
+): FlipkartAxisSimulationResult {
+  const quarterUsed = new Map<string, { flipkart: number; cleartrip: number; myntra: number }>()
+  const cycleResults: FlipkartAxisCycleResult[] = []
+  const capNotesSet = new Set<string>()
+  let totalCashbackInr = 0
+
+  for (const cycle of cycles) {
+    const qKey = cycle.statementQuarter
+    if (!quarterUsed.has(qKey)) {
+      quarterUsed.set(qKey, { flipkart: 0, cleartrip: 0, myntra: 0 })
+    }
+    const used = quarterUsed.get(qKey)!
+
+    const rawFk = Math.max(0, cycle.flipkartInr ?? 0) * 0.05
+    const fkRoom = Math.max(0, FLIPKART_AXIS_QUARTERLY_MERCHANT_CAP - used.flipkart)
+    const flipkartEarnedInr = roundINR(Math.min(rawFk, fkRoom))
+    used.flipkart = roundINR(used.flipkart + flipkartEarnedInr)
+    if (rawFk > fkRoom) {
+      capNotesSet.add(`Flipkart 5% cashback hit its independent ₹4,000 cap in statement quarter ${qKey}.`)
+    }
+
+    const rawCt = Math.max(0, cycle.cleartripInr ?? 0) * 0.05
+    const ctRoom = Math.max(0, FLIPKART_AXIS_QUARTERLY_MERCHANT_CAP - used.cleartrip)
+    const cleartripEarnedInr = roundINR(Math.min(rawCt, ctRoom))
+    used.cleartrip = roundINR(used.cleartrip + cleartripEarnedInr)
+    if (rawCt > ctRoom) {
+      capNotesSet.add(`Cleartrip 5% cashback hit its independent ₹4,000 cap in statement quarter ${qKey}.`)
+    }
+
+    const rawMy = Math.max(0, cycle.myntraInr ?? 0) * 0.075
+    const myRoom = Math.max(0, FLIPKART_AXIS_QUARTERLY_MERCHANT_CAP - used.myntra)
+    const myntraEarnedInr = roundINR(Math.min(rawMy, myRoom))
+    used.myntra = roundINR(used.myntra + myntraEarnedInr)
+    if (rawMy > myRoom) {
+      capNotesSet.add(`Myntra 7.5% cashback hit its independent ₹4,000 cap in statement quarter ${qKey}.`)
+    }
+
+    const preferredEarnedInr = roundINR(Math.max(0, cycle.preferredInr ?? 0) * 0.04)
+    const otherEarnedInr = roundINR(Math.max(0, cycle.otherEligibleInr ?? 0) * 0.01)
+    const totalCycleCashbackInr = roundINR(
+      flipkartEarnedInr + cleartripEarnedInr + myntraEarnedInr + preferredEarnedInr + otherEarnedInr,
+    )
+    totalCashbackInr = roundINR(totalCashbackInr + totalCycleCashbackInr)
+
+    cycleResults.push({
+      statementQuarter: qKey,
+      flipkartEarnedInr,
+      cleartripEarnedInr,
+      myntraEarnedInr,
+      preferredEarnedInr,
+      otherEarnedInr,
+      totalCycleCashbackInr,
+      capNotes: Array.from(capNotesSet),
+    })
+  }
+
+  return {
+    cycles: cycleResults,
+    totalCashbackInr,
+    capNotes: Array.from(capNotesSet),
+  }
 }
 
 export interface CashbackSimulationResult {
@@ -87,11 +235,39 @@ export function simulateCardRewards(
     }
     case 'hdfc-tata-neu-infinity': {
       const tataPart = (s.onlineShopping * 0.3 + s.travelPortal * 0.3) * 0.05
-      const upiPart = Math.min(s.upiMerchants * 0.015, 500)
-      const basePart = (s.onlineShopping * 0.7 + s.diningGroceries + s.utilitiesBills + s.travelPortal * 0.7 + s.generalOffline) * 0.015
-      if (s.upiMerchants * 0.015 > 500) notes.push('UPI NeuCoins capped at 500 NeuCoins/month.')
-      assumptions.push('Assumes 1 NeuCoin = ₹1 inside Tata Neu and 30% of online/travel is on Tata brands.')
-      monthly = tataPart + upiPart + basePart
+      const hasExplicitUpiSplit =
+        monthlySpend.tataNeuUpiSpend !== undefined || monthlySpend.thirdPartyUpiSpend !== undefined
+      const tataUpiSpend = hasExplicitUpiSplit
+        ? Math.max(0, monthlySpend.tataNeuUpiSpend ?? 0)
+        : monthlySpend.upiChannel === 'tata-neu-upi'
+          ? s.upiMerchants
+          : 0
+      const thirdPartyUpiSpend = hasExplicitUpiSplit
+        ? Math.max(0, monthlySpend.thirdPartyUpiSpend ?? 0)
+        : monthlySpend.upiChannel === 'tata-neu-upi'
+          ? 0
+          : s.upiMerchants
+
+      const upiRes = simulateTataNeuUpiRewards({
+        tataNeuUpiSpendInr: tataUpiSpend,
+        thirdPartyUpiSpendInr: thirdPartyUpiSpend,
+      })
+      const upiPart = upiRes.totalNeuCoins
+      const nonUpiGrocery = Math.min(s.diningGroceries * 0.015, 2000)
+      const nonUpiUtilities = Math.min(s.utilitiesBills * 0.015, 2000)
+      const nonUpiOther = (s.onlineShopping * 0.7 + s.travelPortal * 0.7 + s.generalOffline) * 0.015
+      if (upiRes.capHit) {
+        notes.push('All UPI NeuCoins (0.5% third-party + 1.5% Tata Neu UPI) share one 500 NeuCoins/calendar month cap.')
+      }
+      if (s.diningGroceries * 0.015 > 2000) notes.push('Non-UPI grocery NeuCoins capped at 2,000/month.')
+      if (s.utilitiesBills * 0.015 > 2000) notes.push('Non-UPI utility NeuCoins capped at 2,000/month.')
+      if (!hasExplicitUpiSplit && (!monthlySpend.upiChannel || monthlySpend.upiChannel === 'unknown') && s.upiMerchants > 0) {
+        assumptions.push('UPI channel (Tata Neu UPI ID 1.5% vs third-party UPI ID 0.5%) was not specified; modeled conservative 0.5% base UPI rate under the shared 500 NeuCoins/calendar month cap.')
+      } else {
+        assumptions.push(...upiRes.assumptions)
+      }
+      assumptions.push('Assumes 1 NeuCoin = ₹1 inside Tata Neu and 30% of online/travel is on non-UPI partner Tata brands.')
+      monthly = tataPart + upiPart + nonUpiGrocery + nonUpiUtilities + nonUpiOther
       break
     }
     case 'hdfc-regalia-gold': {
@@ -157,7 +333,7 @@ export function simulateCardRewards(
       const amazon = s.onlineShopping * 0.6 * 0.05
       const billPart = s.utilitiesBills * 0.02
       const rest = (s.onlineShopping * 0.4 + s.diningGroceries + s.travelPortal + s.generalOffline) * 0.01
-      assumptions.push('Assumes Prime membership (5% on 60% of online spend at Amazon.in, 2% bill pay, 1% rest).')
+      assumptions.push('Assumes Prime membership (5% on 60% of online spend at Amazon.in, 2% via Amazon Pay bill pay, 1% domestic base; off-Amazon utilities, education & international txns earn 0% w.e.f. 11 Oct 2025).')
       monthly = amazon + billPart + rest
       break
     }
@@ -187,11 +363,34 @@ export function simulateCardRewards(
       break
     }
     case 'axis-flipkart': {
-      const fk = (s.onlineShopping * 0.5 + s.travelPortal * 0.4) * 0.05
-      const pref = s.diningGroceries * 0.5 * 0.04
-      const rest = (s.onlineShopping * 0.5 + s.diningGroceries * 0.5 + s.travelPortal * 0.6 + s.generalOffline) * 0.01
-      monthly = fk + pref + rest
-      assumptions.push('Assumes 50% of online spend is on Flipkart/Cleartrip and 50% of dining is on Swiggy.')
+      const hasMerchantSplit =
+        monthlySpend.flipkartSpend !== undefined ||
+        monthlySpend.myntraSpend !== undefined ||
+        monthlySpend.cleartripSpend !== undefined
+      const fkSpend = hasMerchantSplit ? Math.max(0, monthlySpend.flipkartSpend ?? 0) : s.onlineShopping * 0.5
+      const mySpend = hasMerchantSplit ? Math.max(0, monthlySpend.myntraSpend ?? 0) : s.onlineShopping * 0.2
+      const ctSpend = hasMerchantSplit ? Math.max(0, monthlySpend.cleartripSpend ?? 0) : s.travelPortal * 0.4
+      const otherOnline = hasMerchantSplit
+        ? Math.max(0, s.onlineShopping - fkSpend - mySpend)
+        : s.onlineShopping * 0.3
+      const otherTravel = hasMerchantSplit
+        ? Math.max(0, s.travelPortal - ctSpend)
+        : s.travelPortal * 0.6
+      const prefSpend = s.diningGroceries * 0.5
+      const baseSpend = otherOnline + s.diningGroceries * 0.5 + otherTravel + s.generalOffline
+
+      const qSim = simulateFlipkartAxisQuarterlyRewards([
+        { statementQuarter: 'Q1', flipkartInr: fkSpend, myntraInr: mySpend, cleartripInr: ctSpend, preferredInr: prefSpend, otherEligibleInr: baseSpend },
+        { statementQuarter: 'Q1', flipkartInr: fkSpend, myntraInr: mySpend, cleartripInr: ctSpend, preferredInr: prefSpend, otherEligibleInr: baseSpend },
+        { statementQuarter: 'Q1', flipkartInr: fkSpend, myntraInr: mySpend, cleartripInr: ctSpend, preferredInr: prefSpend, otherEligibleInr: baseSpend },
+      ])
+      notes.push(...qSim.capNotes)
+      assumptions.push(
+        hasMerchantSplit
+          ? 'Applies independent ₹4,000/statement-quarter caps separately to Myntra (7.5%), Flipkart (5%), and Cleartrip (5%); transactions < ₹100 earn ₹0.'
+          : 'Assumes 50% of online spend is on Flipkart (5%), 20% on Myntra (7.5%), 40% of travel on Cleartrip (5%), and 50% of dining on Swiggy Food Delivery (4%), enforcing each ₹4,000/statement-quarter cap independently without monthly proration.',
+      )
+      monthly = qSim.totalCashbackInr / 3
       break
     }
     case 'axis-atlas': {
@@ -447,6 +646,8 @@ export interface FeeWaiverInput {
   eligibleSpendSoFarInr: number
   monthsElapsed: number
   annualFeeWithGstInr: number
+  strictGreaterThan?: boolean
+  conflictNote?: string
 }
 
 export interface FeeWaiverResult {
@@ -463,14 +664,19 @@ export function calculateFeeWaiverProgress(input: FeeWaiverInput): FeeWaiverResu
   const spent = Math.max(0, input.eligibleSpendSoFarInr)
   const monthsElapsed = Math.min(12, Math.max(0, input.monthsElapsed))
   const monthsRemaining = Math.max(1, 12 - monthsElapsed)
-  const remainingSpendInr = roundINR(Math.max(0, threshold - spent))
+  const rawRemaining = Math.max(0, threshold - spent)
+  const exactTieWithheld = Boolean(input.strictGreaterThan && threshold > 0 && spent === threshold)
+  const remainingSpendInr = exactTieWithheld ? 1 : roundINR(rawRemaining)
   const progressPct = threshold > 0 ? Math.min(100, roundINR((spent / threshold) * 100)) : 100
-  const waiverAchieved = remainingSpendInr === 0
+  const waiverAchieved = input.strictGreaterThan && threshold > 0 ? spent > threshold : rawRemaining === 0
   const requiredMonthlyPaceInr = waiverAchieved ? 0 : roundINR(remainingSpendInr / monthsRemaining)
 
-  const advisoryNote = waiverAchieved
-    ? 'Eligible spend already meets the waiver threshold.'
-    : `Spending ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(remainingSpendInr)} unnecessarily just to save ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(input.annualFeeWithGstInr)} in annual fees reduces net savings—only route planned expenses.`
+  const advisoryNote = exactTieWithheld
+    ? input.conflictNote ??
+      'Official sources conflict on whether spending exactly the threshold qualifies (product page requires spending strictly greater than threshold); withheld from automatic waiver.'
+    : waiverAchieved
+      ? 'Eligible spend already meets the waiver threshold.'
+      : `Spending ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(remainingSpendInr)} unnecessarily just to save ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(input.annualFeeWithGstInr)} in annual fees reduces net savings—only route planned expenses.`
 
   return {
     remainingSpendInr,
@@ -810,7 +1016,10 @@ export function optimizeMultiCardSpend(
     }
   }
 
-  const categories: ReadonlyArray<{ key: keyof MonthlyCategorySpend; label: string }> = [
+  const categories: ReadonlyArray<{
+    key: 'onlineShopping' | 'diningGroceries' | 'utilitiesBills' | 'upiMerchants' | 'fuel' | 'travelPortal' | 'generalOffline'
+    label: string
+  }> = [
     { key: 'onlineShopping', label: 'Online shopping' },
     { key: 'diningGroceries', label: 'Dining & groceries' },
     { key: 'utilitiesBills', label: 'Utilities & bills' },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cards, formatFeeWithGst, formatForeignFee } from '../data/cards'
+import { cards, formatFeeWithGst, formatForeignFeeWithGst } from '../data/cards'
 import { getCardVisualProfile } from '../data/cardVisuals'
 import type { IndianCard } from '../data/types'
 import { XRAY_LAYERS } from '../data/xrayLayers'
@@ -73,7 +73,7 @@ function getLayerDetails(card: IndianCard, layerIndex: number): { heading: strin
       return {
         heading: '7. Foreign Spending — Markup Rate + 18% GST on Markup',
         bullets: [
-          `Foreign Currency Markup: ${formatForeignFee(card.foreignTransactionFee)}`,
+          `Foreign Currency Markup: ${formatForeignFeeWithGst(card.foreignTransactionFee)}`,
           card.foreignTransactionFee !== null
             ? `Effective Foreign Cost w/ 18% GST: ${(card.foreignTransactionFee * 1.18).toFixed(2)}%`
             : 'Forex markup disclosure pending MITC PDF check.',

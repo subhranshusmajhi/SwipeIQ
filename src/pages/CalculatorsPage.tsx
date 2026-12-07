@@ -11,6 +11,7 @@ import {
   optimizeMultiCardSpend,
   simulateCardRewards,
   type MonthlyCategorySpend,
+  type TataNeuUpiChannel,
 } from '../lib/calculators'
 import { computeRealValue } from '../lib/realValueEngine'
 
@@ -100,9 +101,11 @@ export function CalculatorsPage() {
   const [foregoneDiscount, setForegoneDiscount] = useState(2000)
 
   // Forex & DCC
+  const [fxCardId, setFxCardId] = useState('custom')
   const [fxSpend, setFxSpend] = useState(100000)
   const [fxMarkup, setFxMarkup] = useState(3.5)
   const [dccMarkup, setDccMarkup] = useState(5.0)
+  const [upiChannel, setUpiChannel] = useState<TataNeuUpiChannel>('unknown')
 
   // Fee Waiver & Break Even
   const [waiverYtd, setWaiverYtd] = useState(110000)
@@ -120,10 +123,15 @@ export function CalculatorsPage() {
   const [fuelSpend, setFuelSpend] = useState(6000)
   const [fuelAvg, setFuelAvg] = useState(1500)
 
-  const cashbackSim = useMemo(() => simulateCardRewards(selectedCard, spend), [selectedCard, spend])
+  const effectiveSpend = useMemo<MonthlyCategorySpend>(
+    () => ({ ...spend, upiChannel }),
+    [spend, upiChannel],
+  )
+
+  const cashbackSim = useMemo(() => simulateCardRewards(selectedCard, effectiveSpend), [selectedCard, effectiveSpend])
   const realValueSim = useMemo(
-    () => computeRealValue(selectedCard, { monthlySpend: spend, annualForeignSpendInr: annualFx }),
-    [selectedCard, spend, annualFx],
+    () => computeRealValue(selectedCard, { monthlySpend: effectiveSpend, annualForeignSpendInr: annualFx }),
+    [selectedCard, effectiveSpend, annualFx],
   )
   const repaymentSim = useMemo(
     () => calculateCreditCardRepayment({ outstandingBalanceInr: balance, monthlyInterestRatePct: monthlyRate, monthlyPaymentInr: monthlyPmt }),
@@ -151,6 +159,8 @@ export function CalculatorsPage() {
       eligibleSpendSoFarInr: waiverYtd,
       monthsElapsed: waiverMonths,
       annualFeeWithGstInr: Math.round((selectedCard.annualFee ?? 0) * (selectedCard.gstApplicable ? 1.18 : 1)),
+      strictGreaterThan: selectedCard.annualFeeWaiverRule === 'gt' || selectedCard.annualFeeWaiverRule === 'conflict',
+      conflictNote: selectedCard.annualFeeWaiverConflictNote,
     }),
     [selectedCard, waiverYtd, waiverMonths],
   )
@@ -159,8 +169,8 @@ export function CalculatorsPage() {
     [fuelSpend, fuelAvg],
   )
   const multiOpt = useMemo(
-    () => optimizeMultiCardSpend(cards.filter((c) => c.productCategory === 'credit').slice(0, 10), spend),
-    [spend],
+    () => optimizeMultiCardSpend(cards.filter((c) => c.productCategory === 'credit').slice(0, 10), effectiveSpend),
+    [effectiveSpend],
   )
 
   return (
@@ -235,11 +245,25 @@ export function CalculatorsPage() {
               </label>
             ))}
           </div>
-          {activeTab === 'real-value' && (
-            <label className="sq-field" style={{ maxWidth: 280, marginTop: 12 }}>
-              Annual Foreign Currency Spend (₹ eq.)
-              <input type="number" min={0} step={5000} value={annualFx} onChange={(e) => setAnnualFx(Math.max(0, Number(e.target.value) || 0))} />
-            </label>
+          {(activeTab === 'real-value' || selectedCard.id === 'hdfc-tata-neu-infinity' || activeTab === 'optimizer') && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 12 }}>
+              {activeTab === 'real-value' && (
+                <label className="sq-field" style={{ maxWidth: 280, flex: '1 1 240px' }}>
+                  Annual Foreign Currency Spend (₹ eq.)
+                  <input type="number" min={0} step={5000} value={annualFx} onChange={(e) => setAnnualFx(Math.max(0, Number(e.target.value) || 0))} />
+                </label>
+              )}
+              {(selectedCard.id === 'hdfc-tata-neu-infinity' || activeTab === 'optimizer') && (
+                <label className="sq-field" style={{ maxWidth: 420, flex: '1 1 300px' }}>
+                  Tata Neu Infinity UPI ID Channel (1.5% Tata Neu UPI ID vs 0.5% other UPI apps)
+                  <select value={upiChannel} onChange={(e) => setUpiChannel(e.target.value as TataNeuUpiChannel)}>
+                    <option value="unknown">Not specified (0.5% conservative base assumption)</option>
+                    <option value="tata-neu-upi">Tata Neu UPI ID (1.5% NeuCoins, 500/mo cap)</option>
+                    <option value="third-party-upi">Other UPI ID — GPay, PhonePe, CRED (0.5%)</option>
+                  </select>
+                </label>
+              )}
+            </div>
           )}
         </section>
       )}
@@ -337,10 +361,39 @@ export function CalculatorsPage() {
       {activeTab === 'forex' && (
         <section className="sq-panel">
           <h2 className="sq-h2" style={{ fontSize: 22 }}>6. Foreign Transaction Markup (+18% GST) vs DCC Trap</h2>
-          <div className="sq-filter-bar" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 12 }}>
+          <div className="sq-filter-bar" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginTop: 12 }}>
+            <label className="sq-field">
+              Load Verified Card Forex Markup
+              <select
+                value={fxCardId}
+                onChange={(e) => {
+                  const nextId = e.target.value
+                  setFxCardId(nextId)
+                  const match = cards.find((c) => c.id === nextId)
+                  if (match && match.foreignTransactionFee !== null) {
+                    setFxMarkup(match.foreignTransactionFee)
+                  }
+                }}
+              >
+                <option value="custom">Custom markup rate</option>
+                {cards
+                  .filter((c) => c.foreignTransactionFee !== null)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.foreignTransactionFee}% base)
+                    </option>
+                  ))}
+              </select>
+            </label>
             <label className="sq-field">International Spend (₹ eq.)<input type="number" min={1000} step={5000} value={fxSpend} onChange={(e) => setFxSpend(Math.max(0, Number(e.target.value) || 0))} /></label>
-            <label className="sq-field">Card Forex Markup (%)<input type="number" min={0} max={5} step={0.25} value={fxMarkup} onChange={(e) => setFxMarkup(Math.max(0, Number(e.target.value) || 0))} /></label>
+            <label className="sq-field">Card Forex Markup (%)<input type="number" min={0} max={5} step={0.01} value={fxMarkup} onChange={(e) => { setFxCardId('custom'); setFxMarkup(Math.max(0, Number(e.target.value) || 0)) }} /></label>
             <label className="sq-field">Terminal DCC Markup (%)<input type="number" min={1} max={10} step={0.5} value={dccMarkup} onChange={(e) => setDccMarkup(Math.max(0, Number(e.target.value) || 0))} /></label>
+          </div>
+          <div className="sq-detail-kpis">
+            <div className="sq-kpi"><span>Base Issuer Markup ({fxMarkup}%)</span><strong>{formatINR(forexSim.baseMarkupFeeInr, true)}</strong></div>
+            <div className="sq-kpi"><span>18% GST on Markup</span><strong>{formatINR(forexSim.gstOnMarkupInr, true)}</strong></div>
+            <div className="sq-kpi"><span>Effective Rate w/ GST</span><strong>{forexSim.effectiveMarkupWithGstPct}%</strong></div>
+            <div className="sq-kpi"><span>Total Forex Cost vs 0% Card</span><strong style={{ color: 'var(--orange)' }}>{formatINR(forexSim.totalIssuerForexCostInr, true)}</strong></div>
           </div>
           <SvgBarCompare
             rows={[
@@ -382,6 +435,12 @@ export function CalculatorsPage() {
             <div className="sq-kpi"><span>Waiver Achieved?</span><strong>{waiverSim.waiverAchieved ? 'Yes' : 'Not yet'}</strong></div>
           </div>
           <p className="sq-muted" style={{ fontSize: 14 }}>{waiverSim.advisoryNote}</p>
+          {selectedCard.annualFeeWaiverConflictNote && (
+            <div className="sq-catch-box" style={{ marginTop: 10 }}>
+              <strong>Field Conflict Flagged (Withheld in Automatic Calculation)</strong>
+              <p style={{ margin: '4px 0 0' }}>{selectedCard.annualFeeWaiverConflictNote}</p>
+            </div>
+          )}
         </section>
       )}
 

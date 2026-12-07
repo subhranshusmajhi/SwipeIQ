@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { cards, formatINR } from '../data/cards'
+import type { TataNeuUpiChannel } from '../lib/calculators'
 import {
   evaluateSwipeOptions,
   MERCHANTS,
@@ -29,6 +30,7 @@ export function SwipePage({ savedIds, compareIds, onToggleSaved }: SwipePageProp
   const [channel, setChannel] = useState<PaymentChannel>('direct')
   const [redemptionMode, setRedemptionMode] = useState<RedemptionMode>('cash')
   const [monthlyCapUsedPct, setMonthlyCapUsedPct] = useState(0)
+  const [upiChannel, setUpiChannel] = useState<TataNeuUpiChannel>('unknown')
   const [scope, setScope] = useState<'wallet-or-compare' | 'all-active'>(
     savedIds.length >= 2 ? 'wallet-or-compare' : 'all-active',
   )
@@ -54,8 +56,9 @@ export function SwipePage({ savedIds, compareIds, onToggleSaved }: SwipePageProp
         redemptionMode,
         monthlyCapUsedPct,
         selectedCards: eligiblePool,
+        upiChannel,
       }),
-    [amountInr, merchantId, channel, redemptionMode, monthlyCapUsedPct, eligiblePool],
+    [amountInr, merchantId, channel, redemptionMode, monthlyCapUsedPct, eligiblePool, upiChannel],
   )
 
   const topWinner = ranked.find((r) => r.isEligible)
@@ -168,17 +171,29 @@ export function SwipePage({ savedIds, compareIds, onToggleSaved }: SwipePageProp
           </div>
         </div>
 
-        <label className="sq-field" style={{ maxWidth: 420 }}>
-          Monthly Reward Cap Already Consumed: <strong>{monthlyCapUsedPct}%</strong>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={10}
-            value={monthlyCapUsedPct}
-            onChange={(e) => setMonthlyCapUsedPct(Number(e.target.value))}
-          />
-        </label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'end' }}>
+          <label className="sq-field" style={{ maxWidth: 420, flex: '1 1 280px' }}>
+            Monthly Reward Cap Already Consumed: <strong>{monthlyCapUsedPct}%</strong>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={10}
+              value={monthlyCapUsedPct}
+              onChange={(e) => setMonthlyCapUsedPct(Number(e.target.value))}
+            />
+          </label>
+          {(channel === 'upi' || merchantId === 'upi-merchant') && (
+            <label className="sq-field" style={{ maxWidth: 380, flex: '1 1 260px' }}>
+              UPI App / ID Used (Tata Neu Infinity Channel Rule)
+              <select value={upiChannel} onChange={(e) => setUpiChannel(e.target.value as TataNeuUpiChannel)}>
+                <option value="unknown">Not specified (shows 0.5% base assumption)</option>
+                <option value="tata-neu-upi">Tata Neu UPI ID (1.5% NeuCoins, 500/mo cap)</option>
+                <option value="third-party-upi">Other UPI ID — GPay, PhonePe, CRED (0.5%)</option>
+              </select>
+            </label>
+          )}
+        </div>
 
         <div className="sq-catch-box" style={{ marginTop: 14 }}>
           <strong>{activeMerchant.label} Context</strong>

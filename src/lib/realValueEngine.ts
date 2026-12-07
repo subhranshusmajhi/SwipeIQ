@@ -33,25 +33,38 @@ export interface RealValueBreakdown {
 
 export function computeRealValue(card: IndianCard, input: RealValueInput): RealValueBreakdown {
   const sim = simulateCardRewards(card, input.monthlySpend, input.pointValueInrOverride)
-  const annualSpend =
-    (input.monthlySpend.onlineShopping +
-      input.monthlySpend.diningGroceries +
-      input.monthlySpend.utilitiesBills +
-      input.monthlySpend.upiMerchants +
-      input.monthlySpend.fuel +
-      input.monthlySpend.travelPortal +
-      input.monthlySpend.generalOffline +
-      input.monthlySpend.excludedSpend) *
-    12
+  const eligibleAnnualWaiverSpend = roundINR(
+    (Math.max(0, input.monthlySpend.onlineShopping) +
+      Math.max(0, input.monthlySpend.diningGroceries) +
+      Math.max(0, input.monthlySpend.utilitiesBills) +
+      Math.max(0, input.monthlySpend.upiMerchants) +
+      Math.max(0, input.monthlySpend.fuel) +
+      Math.max(0, input.monthlySpend.travelPortal) +
+      Math.max(0, input.monthlySpend.generalOffline)) *
+      12,
+  )
+  const annualSpend = roundINR(
+    eligibleAnnualWaiverSpend + Math.max(0, input.monthlySpend.excludedSpend) * 12,
+  )
 
   const gstMult = card.gstApplicable ? 1 + GST_RATE : 1
   const joining = card.joiningFee ?? 0
   const annual = card.annualFee ?? 0
 
   const firstYearFeesWithGstInr = roundINR(joining * gstMult)
+  const waiverThreshold = card.annualFeeWaiverSpend
+  const waiverRequiresStrictGt =
+    card.annualFeeWaiverRule === 'gt' || card.annualFeeWaiverRule === 'conflict'
   const subsequentYearFeeWaived =
     card.annualFee === 0 ||
-    (card.annualFeeWaiverSpend !== null && annualSpend >= card.annualFeeWaiverSpend)
+    (waiverThreshold !== null &&
+      (waiverRequiresStrictGt
+        ? eligibleAnnualWaiverSpend > waiverThreshold
+        : eligibleAnnualWaiverSpend >= waiverThreshold))
+  const exactThresholdWithheld =
+    card.annualFeeWaiverRule === 'conflict' &&
+    waiverThreshold !== null &&
+    eligibleAnnualWaiverSpend === waiverThreshold
   const subsequentYearFeesWithGstInr = subsequentYearFeeWaived ? 0 : roundINR(annual * gstMult)
 
   const forexPct = card.foreignTransactionFee ?? 0
@@ -79,6 +92,8 @@ export function computeRealValue(card: IndianCard, input: RealValueInput): RealV
   let incompleteDataWarning: string | null = null
   if (card.joiningFee === null || card.annualFee === null) {
     incompleteDataWarning = 'Joining or annual fee is not publicly disclosed by the issuer; estimate treats undisclosed fees cautiously.'
+  } else if (card.annualFeeWaiverConflictNote) {
+    incompleteDataWarning = card.annualFeeWaiverConflictNote
   } else if (card.verificationStatus === 'partially-verified') {
     incompleteDataWarning = `Some MITC documents on ${card.issuer} require manual portal verification; confirm active caps before relying on this estimate.`
   }
@@ -87,10 +102,12 @@ export function computeRealValue(card: IndianCard, input: RealValueInput): RealV
     `Annual gross simulated rewards across eligible categories: ₹${sim.annualRewards.toLocaleString('en-IN')}/yr.`,
     `Year 1 fee impact: ₹${firstYearFeesWithGstInr.toLocaleString('en-IN')} (${card.gstApplicable ? 'incl. 18% GST' : 'tax-inclusive'}).`,
     subsequentYearFeeWaived
-      ? `Year 2+ renewal fee: ₹0 (${card.annualFee === 0 ? 'Lifetime Free' : `waived at ₹${card.annualFeeWaiverSpend?.toLocaleString('en-IN')}/yr spend`}).`
-      : `Year 2+ renewal fee: ₹${subsequentYearFeesWithGstInr.toLocaleString('en-IN')} (waiver threshold not met).`,
+      ? `Year 2+ renewal fee: ₹0 (${card.annualFee === 0 ? 'Lifetime Free' : `waived at ₹${eligibleAnnualWaiverSpend.toLocaleString('en-IN')}/yr eligible spend`}).`
+      : exactThresholdWithheld
+        ? `Year 2+ renewal fee: ₹${subsequentYearFeesWithGstInr.toLocaleString('en-IN')} (exact ₹${waiverThreshold?.toLocaleString('en-IN')} threshold withheld due to official issuer wording conflict).`
+        : `Year 2+ renewal fee: ₹${subsequentYearFeesWithGstInr.toLocaleString('en-IN')} (waiver threshold not met).`,
     forexCostWithGstInr > 0
-      ? `Foreign markup (${forexPct}% + 18% GST on ₹${input.annualForeignSpendInr.toLocaleString('en-IN')}): -₹${forexCostWithGstInr.toLocaleString('en-IN')}.`
+      ? `Foreign markup (${forexPct}% base + 18% GST separately on ₹${input.annualForeignSpendInr.toLocaleString('en-IN')}): -₹${forexCostWithGstInr.toLocaleString('en-IN')}.`
       : `Foreign transaction cost modeled: ₹0.`,
   ]
 

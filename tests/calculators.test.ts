@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cards, catalogStats, validateCards, formatINR, formatFeeWithGst } from '../src/data/cards'
+import { cards, catalogStats, validateCards, formatINR, formatFeeWithGst, formatForeignFeeWithGst, getVerificationBadge } from '../src/data/cards'
 import { CARD_BRAND_ASSET_REGISTRY, NETWORK_BRAND_REGISTRY } from '../src/data/brandRegistry'
 import { getCardVisualProfile } from '../src/data/cardVisuals'
 import { productCardSvg } from '../src/components/cardArt'
@@ -17,6 +17,8 @@ import {
   convertRewardPoints,
   optimizeMultiCardSpend,
   simulateCardRewards,
+  simulateFlipkartAxisQuarterlyRewards,
+  simulateTataNeuUpiRewards,
 } from '../src/lib/calculators'
 import { computeRealValue } from '../src/lib/realValueEngine'
 import { searchCardsWithTolerance } from '../src/lib/search'
@@ -373,4 +375,200 @@ test('Centralized brand registry covers all 37 products, 5 networks & generates 
       assert.equal(svg.replace(/&amp;|&lt;|&gt;|&quot;|&#\d+;/g, '').includes('&'), false, `Unescaped & in ${card.id}`)
     }
   }
+})
+
+test('P0-1 Regression: Amazon Pay ICICI uses verified 1.99% forex markup with 18% GST handled separately', () => {
+  const amazon = byId('icici-amazon-pay')
+  assert.equal(amazon.foreignTransactionFee, 1.99)
+  assert.equal(formatForeignFeeWithGst(amazon.foreignTransactionFee), '1.99% + 18% GST (2.35% eff.)')
+  assert.equal(getVerificationBadge(amazon).label, 'MITC Verified')
+
+  const fxCost = calculateForeignTransactionCost({
+    inrEquivalentSpend: 100000,
+    issuerMarkupPct: amazon.foreignTransactionFee ?? 0,
+    dccMarkupPct: 5,
+  })
+  assert.equal(fxCost.baseMarkupFeeInr, 1990)
+  assert.equal(fxCost.gstOnMarkupInr, 358.2)
+  assert.equal(fxCost.totalIssuerForexCostInr, 2348.2)
+  assert.equal(fxCost.effectiveMarkupWithGstPct, 2.35)
+
+  const rv = computeRealValue(amazon, {
+    monthlySpend: {
+      onlineShopping: 10000,
+      diningGroceries: 0,
+      utilitiesBills: 0,
+      upiMerchants: 0,
+      fuel: 0,
+      travelPortal: 0,
+      generalOffline: 0,
+      excludedSpend: 0,
+    },
+    annualForeignSpendInr: 100000,
+  })
+  assert.equal(rv.forexCostWithGstInr, 2348.2)
+  assert.ok(rv.stepByStepLines.some((l) => l.includes('1.99% base + 18% GST separately')))
+
+  const [fxSwipe] = evaluateSwipeOptions({
+    amountInr: 10000,
+    merchantId: 'international-fx',
+    channel: 'direct',
+    redemptionMode: 'cash',
+    monthlyCapUsedPct: 0,
+    selectedCards: [amazon],
+  })
+  assert.equal(fxSwipe.grossRewardInr, 0)
+  assert.equal(fxSwipe.feeOrForexDragInr, 234.82)
+  assert.equal(fxSwipe.netRewardInr, -234.82)
+})
+
+test('P0-2 Regression: Flipkart, Cleartrip & Myntra earn independently per statement quarter with single-month concentration, boundary reset & fee-waiver conflict', () => {
+  const flipkartAxis = byId('axis-flipkart')
+  assert.equal(flipkartAxis.annualFeeWaiverRule, 'conflict')
+  assert.ok(getVerificationBadge(flipkartAxis).label.includes('Field Review'))
+
+  // Axis PDF illustration + quarter boundary reset:
+  // Concentrated month 1 spend on Cleartrip (₹90,000 * 5% = ₹4,500 -> ₹4,000 cap hit in 1 month, NOT monthly proration),
+  // additional Q1 Cleartrip spend earns ₹0, Flipkart & Myntra keep their own independent ₹4,000 caps,
+  // and Q2 resets all three merchant caps!
+  const qSim = simulateFlipkartAxisQuarterlyRewards([
+    { statementQuarter: 'Q1', flipkartInr: 20000, cleartripInr: 90000, myntraInr: 30000, preferredInr: 5000, otherEligibleInr: 10000 },
+    { statementQuarter: 'Q1', flipkartInr: 70000, cleartripInr: 10000, myntraInr: 30000 },
+    { statementQuarter: 'Q2', flipkartInr: 20000, cleartripInr: 20000, myntraInr: 20000 },
+  ])
+  assert.equal(qSim.cycles[0].flipkartEarnedInr, 1000)
+  assert.equal(qSim.cycles[0].cleartripEarnedInr, 4000)
+  assert.equal(qSim.cycles[0].myntraEarnedInr, 2250)
+  assert.equal(qSim.cycles[0].preferredEarnedInr, 200)
+  assert.equal(qSim.cycles[0].otherEarnedInr, 100)
+
+  // Q1 Cycle 2: Flipkart hits remaining ₹3,000 room (1k+3k=4k), Cleartrip gets 0, Myntra hits remaining ₹1,750 room (2250+1750=4k)
+  assert.equal(qSim.cycles[1].flipkartEarnedInr, 3000)
+  assert.equal(qSim.cycles[1].cleartripEarnedInr, 0)
+  assert.equal(qSim.cycles[1].myntraEarnedInr, 1750)
+
+  // Q2 Cycle 3: statement quarter reset restores full ₹4,000 headroom per merchant
+  assert.equal(qSim.cycles[2].flipkartEarnedInr, 1000)
+  assert.equal(qSim.cycles[2].cleartripEarnedInr, 1000)
+  assert.equal(qSim.cycles[2].myntraEarnedInr, 1500)
+
+  // Exact ₹3,50,000 boundary is withheld from automatic waiver due to official source wording conflict (> vs of)
+  const exactTie = computeRealValue(flipkartAxis, {
+    monthlySpend: {
+      onlineShopping: 25000,
+      diningGroceries: 0,
+      utilitiesBills: 0,
+      upiMerchants: 0,
+      fuel: 0,
+      travelPortal: 0,
+      generalOffline: 4166.6666667, // 29166.6666667 * 12 = 350,000
+      excludedSpend: 0,
+    },
+    annualForeignSpendInr: 0,
+  })
+  assert.equal(exactTie.subsequentYearFeeWaived, false)
+  assert.ok(exactTie.incompleteDataWarning?.includes('₹3,50,000'))
+
+  const strictlyAbove = computeRealValue(flipkartAxis, {
+    monthlySpend: {
+      onlineShopping: 30000,
+      diningGroceries: 0,
+      utilitiesBills: 0,
+      upiMerchants: 0,
+      fuel: 0,
+      travelPortal: 0,
+      generalOffline: 0,
+      excludedSpend: 0,
+    },
+    annualForeignSpendInr: 0,
+  })
+  assert.equal(strictlyAbove.subsequentYearFeeWaived, true)
+
+  const waiverCheck = calculateFeeWaiverProgress({
+    waiverThresholdInr: 350000,
+    eligibleSpendSoFarInr: 350000,
+    monthsElapsed: 11,
+    annualFeeWithGstInr: 590,
+    strictGreaterThan: true,
+    conflictNote: flipkartAxis.annualFeeWaiverConflictNote,
+  })
+  assert.equal(waiverCheck.waiverAchieved, false)
+
+  // Merchant-level swipe consistency: 7.5% Myntra vs 5% Flipkart & Cleartrip
+  const [myRes] = evaluateSwipeOptions({
+    amountInr: 4000,
+    merchantId: 'myntra',
+    channel: 'direct',
+    redemptionMode: 'cash',
+    monthlyCapUsedPct: 0,
+    selectedCards: [flipkartAxis],
+  })
+  assert.equal(myRes.netRewardInr, 300)
+})
+
+test('P0-3 Regression: Tata Neu Infinity UPI earns 0.5% third-party vs 1.5% Tata Neu UPI ID sharing 500-NeuCoin cap', () => {
+  const tataNeu = byId('hdfc-tata-neu-infinity')
+  assert.equal(getVerificationBadge(tataNeu).label, 'Terms & Page Verified')
+
+  // Pure third-party UPI (0.5%)
+  const thirdParty = simulateTataNeuUpiRewards({
+    tataNeuUpiSpendInr: 0,
+    thirdPartyUpiSpendInr: 20000,
+  })
+  assert.equal(thirdParty.totalNeuCoins, 100)
+  assert.equal(thirdParty.capHit, false)
+
+  // Pure Tata Neu UPI ID (1.5%)
+  const tataDirect = simulateTataNeuUpiRewards({
+    tataNeuUpiSpendInr: 20000,
+    thirdPartyUpiSpendInr: 0,
+  })
+  assert.equal(tataDirect.totalNeuCoins, 300)
+  assert.equal(tataDirect.capHit, false)
+
+  // Mixed-channel hitting single combined 500 NeuCoins/month cap:
+  // ₹30,000 Tata Neu UPI (450) + ₹20,000 third-party UPI (100) = 550 -> capped at 500
+  const mixedCap = simulateTataNeuUpiRewards({
+    tataNeuUpiSpendInr: 30000,
+    thirdPartyUpiSpendInr: 20000,
+  })
+  assert.equal(mixedCap.tataNeuUpiCoinsBeforeCap, 450)
+  assert.equal(mixedCap.thirdPartyUpiCoinsBeforeCap, 100)
+  assert.equal(mixedCap.totalNeuCoins, 500)
+  assert.equal(mixedCap.capHit, true)
+
+  // Agreement between simulateCardRewards & What Should I Swipe? across channels + unknown disclosure
+  const simUnknown = simulateCardRewards(tataNeu, {
+    onlineShopping: 0,
+    diningGroceries: 0,
+    utilitiesBills: 0,
+    upiMerchants: 20000,
+    fuel: 0,
+    travelPortal: 0,
+    generalOffline: 0,
+    excludedSpend: 0,
+  })
+  assert.equal(simUnknown.monthlyRewards, 100)
+  assert.ok(simUnknown.assumptions.some((a) => a.includes('UPI channel') && a.includes('0.5%')))
+
+  const [swipeTata] = evaluateSwipeOptions({
+    amountInr: 10000,
+    merchantId: 'upi-merchant',
+    channel: 'upi',
+    redemptionMode: 'cash',
+    monthlyCapUsedPct: 0,
+    selectedCards: [tataNeu],
+    upiChannel: 'tata-neu-upi',
+  })
+  const [swipeGpay] = evaluateSwipeOptions({
+    amountInr: 10000,
+    merchantId: 'upi-merchant',
+    channel: 'upi',
+    redemptionMode: 'cash',
+    monthlyCapUsedPct: 0,
+    selectedCards: [tataNeu],
+    upiChannel: 'third-party-upi',
+  })
+  assert.equal(swipeTata.netRewardInr, 150)
+  assert.equal(swipeGpay.netRewardInr, 50)
 })

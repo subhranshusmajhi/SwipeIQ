@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cards, formatFeeWithGst, formatForeignFee } from '../data/cards'
+import { cards, formatFeeWithGst, formatForeignFeeWithGst } from '../data/cards'
 import { getCardVisualProfile } from '../data/cardVisuals'
 import type { Network } from '../data/types'
 import { getSavedQualityTier, saveQualityTier, type QualityTier } from '../lib/webglQuality'
@@ -47,10 +47,9 @@ export function Hero3DWidget() {
         if (!cancelled) setReady(false)
       }
     }
-    const id = window.setTimeout(start, 40)
+    void start()
     return () => {
       cancelled = true
-      window.clearTimeout(id)
       controls.current?.dispose()
       controls.current = null
     }
@@ -211,7 +210,7 @@ export function Hero3DWidget() {
               </RouteLink>
             </div>
             <p style={{ fontSize: 12, color: '#cbd5e1', margin: 0 }}>
-              {formatFeeWithGst(product.annualFee, product.gstApplicable)} · {formatForeignFee(product.foreignTransactionFee)} forex · Original illustrative model
+              {formatFeeWithGst(product.annualFee, product.gstApplicable)} · {formatForeignFeeWithGst(product.foreignTransactionFee)} forex · Original illustrative model
             </p>
           </div>
         )}

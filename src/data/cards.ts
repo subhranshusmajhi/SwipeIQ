@@ -248,15 +248,20 @@ const catalog: readonly IndianCard[] = [
     officialProductUrl: 'https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card',
     applicationUrl: 'https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card',
     mitcUrl: 'https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card',
+    rewardsTermsUrl: 'https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/tata-neu-infinity-credit-card/pdf/tata_neu_infinity_card_tnc.pdf',
+    lastChecked: VERIFIED_DATE,
     lastVerified: VERIFIED_DATE,
+    effectiveDate: '2024-08-01',
     verificationStatus: 'verified',
     documentStatus: 'official-verified',
+    verificationNote: 'Product page and Tata Neu Infinity T&Cs PDF (updated 24 Oct 2026; UPI rules effective 1 Aug 2024) verified. Standalone HDFC fee MITC PDF requires portal check.',
     joiningFee: 1499,
     annualFee: 1499,
     gstApplicable: true,
     feeStructure: 'paid-with-waiver',
     annualFeeWaiver: 'Renewal fee waived on spending ₹3,00,000 or more in an anniversary year.',
     annualFeeWaiverSpend: 300000,
+    annualFeeWaiverRule: 'gte',
     addOnCardFee: 'Nil',
     monthlyFinanceCharge: 3.6,
     annualizedFinanceCharge: 43.2,
@@ -267,22 +272,23 @@ const catalog: readonly IndianCard[] = [
     overLimitFee: '2.5% (min ₹550) + GST',
     emiProcessingFee: 'Up to ₹299 + GST',
     replacementFee: '₹100 + GST',
-    rewardStyle: 'Tata NeuCoins (UPI + Ecosystem)',
-    rewardsSummary: '5% back as NeuCoins on Tata Neu & partner Tata brands (BigBasket, Croma, 1mg, Air India, Tata CLiQ); 1.5% on non-Tata & RuPay UPI spends (capped on UPI).',
+    rewardStyle: 'Tata NeuCoins (UPI Channel + Ecosystem)',
+    rewardsSummary: '5% back as NeuCoins on non-EMI non-UPI partner Tata brands; 1.5% on non-Tata non-UPI spends (2,000/mo caps on Grocery/Insurance/Utility/Telecom); RuPay UPI earns 0.5% on any UPI ID plus +1% (1.5% total) only via Tata Neu UPI ID under one shared 500 NeuCoins/calendar month cap.',
     baseRewardRatePct: 1.5,
     acceleratedRewards: [
-      { category: 'Tata Neu & Partner Tata Brands', rateText: '5% NeuCoins (+5% via NeuPass)', effectiveRatePct: 5, monthlyCapInr: null, notes: 'Additional 5% NeuCoins require NeuPass membership on Tata Neu app.' },
-      { category: 'RuPay UPI Merchant Spends', rateText: '1.5% NeuCoins (via Tata Neu UPI)', effectiveRatePct: 1.5, monthlyCapInr: 500, notes: 'UPI NeuCoins capped at 500 NeuCoins per calendar month; lower 0.5% if paid on non-Tata Neu UPI apps per revised terms.' },
-      { category: 'Non-Tata Retail & Merchant EMI', rateText: '1.5% NeuCoins', effectiveRatePct: 1.5, monthlyCapInr: null },
+      { category: 'Tata Neu & Partner Tata Brands (Non-UPI, Non-EMI)', rateText: '5% NeuCoins (+5% via NeuPass)', effectiveRatePct: 5, monthlyCapInr: null, notes: 'Additional 5% NeuCoins require NeuPass. Annex 1 monthly/annual FUP caps apply; UPI transactions on Tata brands do not qualify for 5%.' },
+      { category: 'RuPay UPI via Tata Neu UPI ID', rateText: '1.5% NeuCoins (0.5% + 1% Tata Neu bonus)', effectiveRatePct: 1.5, monthlyCapInr: 500, notes: 'Effective 1 Aug 2024: 0.50% card statement + 1% Tata Neu App credit. Shares a single combined 500 NeuCoins/calendar month cap across all eligible UPI spends.' },
+      { category: 'RuPay UPI via Third-Party UPI Apps (GPay, PhonePe, CRED, BHIM)', rateText: '0.5% NeuCoins', effectiveRatePct: 0.5, monthlyCapInr: 500, notes: 'Effective 1 Aug 2024: Third-party UPI IDs earn 0.50% only and share the single combined 500 NeuCoins/calendar month cap with Tata Neu UPI; excluded MCCs earn 0.' },
+      { category: 'Non-Tata Retail & Eligible Non-UPI Bills', rateText: '1.5% NeuCoins', effectiveRatePct: 1.5, monthlyCapInr: null, notes: 'Non-UPI Grocery, Insurance, Utility & Telecom/Cable each capped at 2,000 NeuCoins/month (effective 1 Aug 2024).' },
     ],
     rewardPointName: 'NeuCoins',
     redemptionOptions: [
       { option: 'Tata Neu partner apps (BigBasket, Croma, 1mg, Air India, IHCL)', valuePerPointInr: 1.0, feeNote: '1 NeuCoin = ₹1 inside Tata ecosystem only; no direct cash statement credit.' },
     ],
-    monthlyRewardCap: '500 NeuCoins/month cap on UPI spends; utility/grocery monthly caps apply',
-    annualRewardCap: 'Subject to category caps',
-    excludedCategories: ['Fuel', 'Rent', 'Government', 'Wallet loads', 'P2P UPI transfers'],
-    minTransactionRequirement: '₹100 / ₹2,000 minimum rules for select categories',
+    monthlyRewardCap: '500 NeuCoins/calendar month combined across ALL UPI channels; 2,000 NeuCoins/mo each on non-UPI Grocery, Insurance, Utility & Telecom',
+    annualRewardCap: 'Subject to Annex 1 & monthly category caps',
+    excludedCategories: ['Fuel', 'Wallet loads / Gift or Prepaid cards / Vouchers', 'Cash advances & Card fees', 'Smart EMI / Dial an EMI', 'Rental payments', 'Government', 'Education via third-party apps (w.e.f. 1 Sep 2024)', 'Online Skill-Based Gaming MCC-5816 (w.e.f. 1 Jul 2025)', 'P2P UPI transfers'],
+    minTransactionRequirement: 'Rounded down to nearest integer NeuCoin per transaction',
     rewardExpiration: '365 days from last NeuCoin activity',
     milestoneRewards: 'None standard',
     welcomeBenefits: '1,499 NeuCoins on first transaction within 30 days (when joining fee is paid)',
@@ -308,10 +314,10 @@ const catalog: readonly IndianCard[] = [
     travelInsurance: 'Not disclosed as primary perk',
     fuelSurchargeWaiver: '1% waiver on ₹400–₹5,000 (max ₹500/statement cycle)',
     rupayUpiSupport: true,
-    upiEligibleApps: 'Tata Neu, BHIM, Google Pay, PhonePe, Paytm (RuPay variant)',
-    upiMerchantEligibility: 'P2M merchant QR & online UPI only (P2P blocked by NPCI)',
-    upiRewardRules: '1.5% NeuCoins on Tata Neu UPI (capped at 500/month); verify non-Tata Neu app UPI rate (may earn 0.5%)',
-    upiExcludedCategories: ['Fuel', 'Rent', 'Wallet loads', 'Jewellery/govt limits'],
+    upiEligibleApps: 'Tata Neu (1.5% total), Google Pay / PhonePe / CRED / BHIM (0.5% only) on RuPay variant',
+    upiMerchantEligibility: 'P2M merchant QR & online UPI only (P2P blocked by NPCI); Tata brands paid via UPI earn UPI rates, not 5%',
+    upiRewardRules: 'Effective 1 Aug 2024: 0.50% back as NeuCoins via any UPI ID + 1% additional (1.5% total) only via Tata Neu UPI ID, capped at 500 NeuCoins/calendar month combined across all UPI spends. Excluded MCCs earn 0.',
+    upiExcludedCategories: ['Fuel', 'Wallet loads / Gift cards / Vouchers', 'Rental', 'Government', 'Smart EMI / Dial an EMI', 'Third-party Education apps (w.e.f. 1 Sep 2024)', 'Online Skill-Based Gaming MCC-5816 (w.e.f. 1 Jul 2025)'],
     upiLimitsAndFees: 'NPCI ₹1,00,000/day UPI limit; ₹5,000 initial 24-hr cooling limit',
     minAge: '21 years',
     incomeRequirement: 'Salaried: ₹1,00,000+/month; Self-employed: ITR >₹12,00,000 p.a.',
@@ -319,27 +325,28 @@ const catalog: readonly IndianCard[] = [
     fdRequirement: 'Not required',
     bankingRelationship: 'Not mandatory',
     geographicRestrictions: 'Pan-India serviceable pin codes',
-    comparisonPerk: '5% Tata Neu + 1.5% UPI + 2% Forex + Lounges',
+    comparisonPerk: '5% Tata Brands (Non-UPI) + 0.5%/1.5% UPI (500/mo cap) + 2% Forex',
     keyCatches: [
-      'NeuCoins can ONLY be redeemed on Tata brands (cannot redeem against credit card bill).',
-      'UPI NeuCoins are capped at 500/month and full 1.5% typically requires using Tata Neu UPI app.',
-      '₹1,499 + GST (₹1,769) fee requires ₹3,00,000 spend to waive.',
+      'Third-party UPI apps (GPay, PhonePe, CRED) earn only 0.5% NeuCoins—1.5% requires using the Tata Neu UPI ID (w.e.f. 1 Aug 2024).',
+      'All eligible UPI spends (including partner Tata brands via UPI) share a single 500 NeuCoins/calendar month cap; excluded categories earn 0.',
+      'NeuCoins can ONLY be redeemed inside Tata brands (1 NeuCoin = ₹1); ₹1,499 + GST (₹1,769) fee requires ₹3,00,000 spend to waive.',
     ],
     advantages: [
-      'One of the strongest RuPay UPI credit cards with 2% lower forex markup and both domestic & international lounges.',
-      '1 NeuCoin = ₹1 full value across BigBasket, Croma, 1mg, and Air India.',
+      'Earns 1.5% on eligible UPI via Tata Neu UPI ID (0.5% on other UPI apps) up to 500 NeuCoins/calendar month + 2% lower forex markup.',
+      '5% Non-UPI NeuCoins on Tata brands (1 NeuCoin = ₹1 across BigBasket, Croma, 1mg, Air India) plus 8 domestic & 4 international lounges/year.',
     ],
     disadvantages: [
-      'Locked into Tata Neu ecosystem for redemptions.',
-      'High ₹1L/month income criteria for salaried applicants.',
+      'UPI rate drops to 0.5% outside Tata Neu UPI ID and caps at 500 NeuCoins/month combined.',
+      'Locked into Tata Neu ecosystem for redemptions; high ₹1L/month salaried income requirement.',
     ],
     benefits: [
-      '5% back as NeuCoins on Tata Neu & partner Tata brands.',
-      'Up to 1.5% NeuCoins on UPI merchant transactions (RuPay variant).',
-      'Lower 2% foreign currency markup + 8 domestic & 4 international lounges/year.',
+      '5% back as NeuCoins on non-EMI non-UPI partner Tata brands.',
+      '0.5% NeuCoins via any UPI app or 1.5% via Tata Neu UPI ID (500 NeuCoins/calendar month combined cap, w.e.f. 1 Aug 2024).',
+      'Lower 2% foreign currency markup (+ 18% GST separately) + 8 domestic & 4 international lounges/year.',
     ],
     fieldProvenance: [
-      { field: 'all-terms', sourceUrl: 'https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card', section: 'Product Features & MITC', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'product-overview', sourceUrl: 'https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card', section: 'Product Features & Fees', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'upi-reward-rules', sourceUrl: 'https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/tata-neu-infinity-credit-card/pdf/tata_neu_infinity_card_tnc.pdf', section: 'Tata NeuCoins Proposition & Accrual (Updated 24 Oct 2026)', dateAccessed: VERIFIED_DATE, effectiveDate: '2024-08-01', status: 'verified' },
     ],
   },
   {
@@ -985,10 +992,14 @@ const catalog: readonly IndianCard[] = [
     currency: 'INR',
     officialProductUrl: 'https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card',
     applicationUrl: 'https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card',
-    mitcUrl: 'https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card',
+    mitcUrl: 'https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/revamp-page-images/docs/pdf/mitc-cc-gk-t.pdf',
+    rewardsTermsUrl: 'https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/revamp-page-images/docs/pdf/tc-for-amazon-pay-credit-card.pdf',
+    lastChecked: VERIFIED_DATE,
     lastVerified: VERIFIED_DATE,
+    effectiveDate: '2025-10-01',
     verificationStatus: 'verified',
     documentStatus: 'official-verified',
+    verificationNote: 'Product page, MITC PDF (updated 10 Jul 2026; 1.99% forex w.e.f. 1 Oct 2025), and Amazon Pay T&Cs PDF (updated 12 Oct 2026) verified.',
     joiningFee: 0,
     annualFee: 0,
     gstApplicable: false,
@@ -1001,23 +1012,24 @@ const catalog: readonly IndianCard[] = [
     interestFreePeriodDays: 'Up to 48 days',
     latePaymentCharges: '₹100 to ₹1,300 + 18% GST depending on due amount',
     cashAdvanceFee: '2.5% or ₹500 + GST',
-    foreignTransactionFee: 3.5,
+    foreignTransactionFee: 1.99,
     overLimitFee: '2.5% (min ₹550) + GST',
-    emiProcessingFee: '₹199 + GST',
-    replacementFee: '₹100 + GST',
+    emiProcessingFee: '₹199 + GST (or 2.99% up to ₹299 + 18% GST on Instant EMI)',
+    replacementFee: '₹200 + GST',
+    feeNote: 'Base forex markup is 1.99% (w.e.f. 1 Oct 2025 per MITC p.1 Tariff Schedule & product page); 18% GST applies separately on the markup (= 2.35% effective). Note: MITC p.2 footnote carries legacy 3.50% text.',
     rewardStyle: 'Uncapped Amazon Pay Balance',
-    rewardsSummary: '5% back on Amazon.in for Prime members (3% non-Prime); 2% on Amazon Pay partner merchants & bill payments; 1% on other spends (no cap).',
+    rewardsSummary: '5% back on Amazon.in for Prime members (3% non-Prime); 2% on Amazon Pay partner merchants & bill payments; 1% on other eligible domestic spends; 1.99% base forex markup (+ 18% GST separately).',
     baseRewardRatePct: 1,
     acceleratedRewards: [
-      { category: 'Amazon.in (Prime Members)', rateText: '5% Amazon Pay Balance', effectiveRatePct: 5, monthlyCapInr: null, notes: 'Uncapped earnings; requires active Amazon Prime membership (3% for non-Prime).' },
-      { category: 'Amazon Pay Bill Payments & Partner Merchants', rateText: '2% Amazon Pay Balance', effectiveRatePct: 2, monthlyCapInr: null },
-      { category: 'All Other Eligible Spends', rateText: '1% Amazon Pay Balance', effectiveRatePct: 1, monthlyCapInr: null },
+      { category: 'Amazon.in (Prime Members)', rateText: '5% Amazon Pay Balance', effectiveRatePct: 5, monthlyCapInr: null, notes: 'Uncapped earnings; requires active Amazon Prime membership (3% for non-Prime). Excludes Gold Coins & EMI.' },
+      { category: 'Amazon Pay Bill Payments & Partner Merchants', rateText: '2% Amazon Pay Balance', effectiveRatePct: 2, monthlyCapInr: null, notes: 'Utility bills outside Amazon platform earn 0% w.e.f. 11 Oct 2025.' },
+      { category: 'All Other Eligible Domestic Spends', rateText: '1% Amazon Pay Balance', effectiveRatePct: 1, monthlyCapInr: null, notes: 'International & education spends earn 0% w.e.f. 11 Oct 2025.' },
     ],
     rewardPointName: 'Amazon Pay Balance (1 point = ₹1)',
     redemptionOptions: [{ option: 'Auto-credited to Amazon Pay Gift Balance', valuePerPointInr: 1.0 }],
     monthlyRewardCap: 'No monthly cap on retail cashback',
     annualRewardCap: 'No annual cap',
-    excludedCategories: ['Fuel', 'EMI purchases', 'Gold/jewellery on Amazon (check T&C)', 'Rent', 'Tax payments'],
+    excludedCategories: ['Fuel', 'EMI purchases', 'Gold/silver/precious metals', 'Rent (w.e.f. 18 Jun 2024)', 'Tax payments', 'International transactions (w.e.f. 11 Oct 2025)', 'Education (w.e.f. 11 Oct 2025)', 'Utilities outside Amazon Pay (w.e.f. 11 Oct 2025)'],
     minTransactionRequirement: 'None',
     rewardExpiration: 'Amazon Pay gift balance validity per RBI PPI rules',
     milestoneRewards: 'None',
@@ -1041,27 +1053,29 @@ const catalog: readonly IndianCard[] = [
     fdRequirement: 'Not required',
     bankingRelationship: 'Existing ICICI relationship speeds digital KYC; open to non-ICICI customers',
     geographicRestrictions: 'Select serviceable Indian pin codes',
-    comparisonPerk: 'Lifetime Free + Uncapped 5% on Amazon (Prime)',
+    comparisonPerk: 'Lifetime Free + Uncapped 5% on Amazon (Prime) + 1.99% Forex',
     keyCatches: [
       'Cashback is credited as Amazon Pay Balance (spendable on Amazon/partners, cannot be withdrawn to bank or offset card bill).',
-      'Zero airport lounge access and 3.5% + GST foreign currency markup.',
-      'EMI purchases on Amazon earn 0% cashback.',
+      'Zero airport lounge access and 1.99% base foreign currency markup (+ 18% GST separately = 2.35% effective) w.e.f. 1 Oct 2025; international & education spends earn 0% rewards w.e.f. 11 Oct 2025.',
+      'EMI purchases on Amazon and off-Amazon utilities earn 0% cashback.',
     ],
     advantages: [
-      'Unconditionally Lifetime Free with zero monthly cashback cap.',
+      'Unconditionally Lifetime Free with zero monthly cashback cap and reduced 1.99% (+ 18% GST) forex markup.',
       'Simple 1:1 auto-credit into Amazon Pay Balance every billing cycle.',
     ],
     disadvantages: [
-      '5% rate drops to 3% without paid Amazon Prime.',
+      '5% rate drops to 3% without paid Amazon Prime; international spends earn 0% rewards since Oct 2025.',
       'Often excluded from ICICI instant bank discount offers during Amazon sales.',
     ],
     benefits: [
       '₹0 joining and ₹0 annual fee for life.',
-      'Uncapped 5% (Prime) / 3% (non-Prime) on Amazon.in + 1% everywhere else.',
-      '2% on utility bills and partner merchants via Amazon Pay.',
+      'Uncapped 5% (Prime) / 3% (non-Prime) on Amazon.in + 1% on eligible domestic spends.',
+      'Low 1.99% base forex markup (+ 18% GST separately, w.e.f. 1 Oct 2025) + 2% on Amazon Pay bill payments.',
     ],
     fieldProvenance: [
-      { field: 'all-terms', sourceUrl: 'https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card', section: 'Features & Fees', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'product-page', sourceUrl: 'https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card', section: 'Features & Forex 1.99%', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'foreignTransactionFee', sourceUrl: 'https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/revamp-page-images/docs/pdf/mitc-cc-gk-t.pdf', section: 'MITC p.1 Schedule of Fees & GST p.2', dateAccessed: VERIFIED_DATE, effectiveDate: '2025-10-01', status: 'verified' },
+      { field: 'reward-exclusions', sourceUrl: 'https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/revamp-page-images/docs/pdf/tc-for-amazon-pay-credit-card.pdf', section: 'Clause XXIV.11–12 (Updated 12 Oct 2026)', dateAccessed: VERIFIED_DATE, effectiveDate: '2025-10-11', status: 'verified' },
     ],
   },
   {
@@ -1392,49 +1406,56 @@ const catalog: readonly IndianCard[] = [
     officialProductUrl: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card',
     applicationUrl: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card',
     mitcUrl: 'https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf',
+    rewardsTermsUrl: 'https://www.axis.bank.in/docs/default-source/default-document-library/cashback-tncs---final.pdf',
+    lastChecked: VERIFIED_DATE,
     lastVerified: VERIFIED_DATE,
     verificationStatus: 'verified',
     documentStatus: 'official-verified',
+    verificationNote: 'MITC, Flipkart product page, and Cashback T&Cs PDF verified. Note: Exact ₹3,50,000 fee-waiver boundary is flagged due to wording conflict between product page ("greater than ₹3,50,000") and MITC ("spends of INR 3,50,000").',
     joiningFee: 500,
     annualFee: 500,
     gstApplicable: true,
     feeStructure: 'paid-with-waiver',
-    annualFeeWaiver: 'Annual fee waived on spending ₹3,50,000 in the preceding anniversary year.',
+    annualFeeWaiver: 'Annual ₹500 fee waived above ₹3,50,000 eligible spend in the preceding anniversary year (Rent MCC 6513 & Wallet loads MCC 6540 excluded). Exact ₹3,50,000 flagged for review: product page requires "greater than ₹3,50,000", whereas MITC p.2 states "spends of INR 3,50,000".',
     annualFeeWaiverSpend: 350000,
+    annualFeeWaiverRule: 'conflict',
+    annualFeeWaiverConflictNote: 'Official Axis Bank wording conflict at exact ₹3,50,000: the card page requires "annual spends greater than ₹3,50,000" (> ₹3,50,000), while MITC p.2 states "spends of INR 3,50,000". Exact ₹3,50,000 is withheld from automatic fee-waiver credit; Rent (MCC 6513) and Wallet loads (MCC 6540) are excluded from waiver spend.',
     addOnCardFee: 'Nil',
-    monthlyFinanceCharge: 3.6,
-    annualizedFinanceCharge: 52.86,
-    interestFreePeriodDays: 'Up to 50 days',
-    latePaymentCharges: '₹0 to ₹1,200 + 18% GST',
-    cashAdvanceFee: '2.5% or ₹500 + GST',
+    monthlyFinanceCharge: 3.75,
+    annualizedFinanceCharge: 55.55,
+    interestFreePeriodDays: '20 to 50 days',
+    latePaymentCharges: '₹0 to ₹1,300 (slab-based) + 18% GST',
+    cashAdvanceFee: '2.5% (min ₹500) + GST',
     foreignTransactionFee: 3.5,
     overLimitFee: '2.5% (min ₹500) + GST',
     emiProcessingFee: 'Up to 2% + GST',
-    replacementFee: '₹100 + GST',
+    replacementFee: 'Waived per MITC',
     rewardStyle: 'E-commerce Statement Cashback',
-    rewardsSummary: '5% unlimited cashback on Flipkart & Cleartrip (Myntra 1%/revised per terms); 4% on preferred merchants (Swiggy, PVR, Uber, Cure.fit); 1% on other spends.',
+    rewardsSummary: '7.5% on Myntra, 5% on Flipkart (excl. Flipkart Health) & 5% on Cleartrip — each capped separately at ₹4,000 per statement quarter; 4% unlimited on Preferred Merchants (Swiggy Food Delivery only, Uber, PVR, Cult.fit); 1% unlimited on other eligible spends (min txn ₹100).',
     baseRewardRatePct: 1,
     acceleratedRewards: [
-      { category: 'Flipkart & Cleartrip', rateText: '5% Cashback', effectiveRatePct: 5, monthlyCapInr: null, notes: 'Unlimited on Flipkart/Cleartrip retail orders; excludes EMI & gift cards.' },
-      { category: 'Preferred Merchants (Swiggy, Uber, PVR, Cult.fit)', rateText: '4% Cashback', effectiveRatePct: 4, monthlyCapInr: null },
-      { category: 'Other Eligible Spends', rateText: '1% Cashback', effectiveRatePct: 1, monthlyCapInr: null },
+      { category: 'Myntra', rateText: '7.5% Cashback (₹4,000/qtr cap)', effectiveRatePct: 7.5, monthlyCapInr: null, quarterlyCapInr: 4000, notes: 'Separate ₹4,000 cap per statement quarter (~₹53,334/qtr spend). Excludes Myntra gift cards, gold/jewelry & EMI.' },
+      { category: 'Flipkart (excl. Flipkart Health)', rateText: '5% Cashback (₹4,000/qtr cap)', effectiveRatePct: 5, monthlyCapInr: null, quarterlyCapInr: 4000, notes: 'Separate ₹4,000 cap per statement quarter (₹80,000/qtr spend). Excludes Flipkart Health, gift cards, gold & EMI.' },
+      { category: 'Cleartrip', rateText: '5% Cashback (₹4,000/qtr cap)', effectiveRatePct: 5, monthlyCapInr: null, quarterlyCapInr: 4000, notes: 'Separate ₹4,000 cap per statement quarter (₹80,000/qtr spend); not pooled with Flipkart or Myntra.' },
+      { category: 'Preferred Merchants (Swiggy Food Delivery only, Uber, PVR, Cult.fit)', rateText: '4% Unlimited', effectiveRatePct: 4, monthlyCapInr: null, notes: 'Unlimited 4%. Swiggy Instamart/Genie excluded from 4%.' },
+      { category: 'Other Eligible Spends', rateText: '1% Unlimited', effectiveRatePct: 1, monthlyCapInr: null, notes: 'Minimum ₹100 transaction; rounded down per individual transaction.' },
     ],
     rewardPointName: 'Direct Statement Cashback',
     redemptionOptions: [{ option: 'Auto-credited to statement', valuePerPointInr: 1.0 }],
-    monthlyRewardCap: 'Uncapped across retail categories (check Flipkart quarterly promo caps if any)',
-    annualRewardCap: 'Uncapped',
-    excludedCategories: ['Fuel', 'Rent', 'Utilities', 'Wallet loads', 'Jewellery', 'Insurance', 'Education', 'Govt', 'EMI'],
-    minTransactionRequirement: 'None',
-    rewardExpiration: 'Auto-credited',
+    monthlyRewardCap: 'No monthly cap; ₹4,000 per statement quarter each on Flipkart, Cleartrip & Myntra (separate caps)',
+    annualRewardCap: '₹16,000/yr each on Flipkart, Cleartrip & Myntra (₹4,000/statement quarter × 4); unlimited 4% & 1%',
+    excludedCategories: ['Fuel', 'Rent (MCC 6513)', 'Utilities', 'Telecom', 'Wallet loads (MCC 6540)', 'Clock, Jewelry, Watch & Silverware / Gold', 'Insurance', 'Financial Institutions', 'Education', 'Government', 'EMI & post-facto EMI conversions', 'Flipkart & Myntra gift cards', 'Flipkart Health', 'Transactions < ₹100'],
+    minTransactionRequirement: '₹100 minimum per transaction for cashback; rounded down per transaction',
+    rewardExpiration: 'Auto-credited 3 days before next statement generation date',
     milestoneRewards: 'None',
-    welcomeBenefits: '₹500 Flipkart voucher + partner welcome perks on first transaction',
-    renewalBenefits: 'Fee waiver at ₹3,50,000 annual spend',
+    welcomeBenefits: '₹350–₹500 activation perks per current Axis product terms',
+    renewalBenefits: 'Fee waiver above ₹3,50,000 eligible annual spend (Rent & Wallet excluded; exact ₹3,50,000 flagged)',
     transferPartners: [],
     domesticAirportLounge: { visitsPerYear: 0, spendCondition: 'Discontinued by Axis Bank', programme: 'Discontinued', guestAccess: 'Not available', notes: 'Complimentary domestic lounge access was withdrawn in 2024.' },
     internationalAirportLounge: { visitsPerYear: 0, spendCondition: 'Not included', programme: 'None', guestAccess: 'Not available', notes: 'No international lounge.' },
     railwayLounge: 'Not included',
     travelInsurance: 'Not disclosed',
-    fuelSurchargeWaiver: '1% waiver on ₹400–₹4,000 (max ₹400/cycle)',
+    fuelSurchargeWaiver: '1% waiver on ₹400–₹4,000 (max ₹400/statement cycle; GST non-refundable)',
     rupayUpiSupport: false,
     upiEligibleApps: 'N/A',
     upiMerchantEligibility: 'N/A',
@@ -1447,28 +1468,30 @@ const catalog: readonly IndianCard[] = [
     fdRequirement: 'Not required',
     bankingRelationship: 'Not mandatory',
     geographicRestrictions: 'Pan-India',
-    comparisonPerk: 'Uncapped 5% on Flipkart & Cleartrip',
+    comparisonPerk: '7.5% Myntra + 5% Flipkart & Cleartrip (₹4k/qtr cap each)',
     keyCatches: [
-      'Domestic airport lounge access was discontinued.',
-      'Fee waiver threshold raised to ₹3,50,000/year (high for a ₹500 fee card).',
-      'Utilities, insurance, rent, and EMI earn 0% cashback.',
+      'Flipkart (5%), Cleartrip (5%), and Myntra (7.5%) each carry a separate ₹4,000 cashback cap per statement quarter—unused cap does not carry across merchants or quarters.',
+      'Fee waiver wording conflict at exact ₹3,50,000 (product page states "greater than ₹3,50,000" while MITC states "INR 3,50,000"); Rent (MCC 6513) & Wallet loads (MCC 6540) do not count toward waiver.',
+      'No cashback on transactions below ₹100, Flipkart Health, gift cards, gold/jewelry, Swiggy Instamart/Genie, utilities, insurance, rent, or EMI; domestic lounges discontinued.',
     ],
     advantages: [
-      'Uncapped 5% cashback on Flipkart + 4% on Uber/PVR/Swiggy.',
-      'Works in Axis Bank instant-discount Flipkart promos (when T&Cs include co-branded cards).',
+      '7.5% cashback on Myntra and 5% each on Flipkart & Cleartrip with independent ₹4,000 per statement quarter caps (up to ₹12,000/qtr across all three).',
+      'Unlimited 4% on Preferred Merchants (Swiggy Food Delivery, Uber, PVR, Cult.fit) and unlimited 1% base cashback.',
     ],
     disadvantages: [
-      'No airport lounge access.',
-      'High ₹3.5L waiver requirement.',
+      'Each co-brand partner caps at ₹4,000 per statement quarter (₹53,334 Myntra / ₹80,000 Flipkart / ₹80,000 Cleartrip); no airport lounge access.',
+      'High >₹3.5L waiver spend requirement with conflicting exact-threshold wording in official Axis sources.',
     ],
     benefits: [
-      '5% uncapped cashback on Flipkart & Cleartrip.',
-      '4% on preferred partners (Uber, Swiggy, PVR, Cult.fit).',
-      '1% on other retail spends.',
+      '7.5% cashback on Myntra (capped at ₹4,000 per statement quarter).',
+      '5% cashback on Flipkart (excl. Flipkart Health) and 5% on Cleartrip (separate ₹4,000 per statement quarter cap each).',
+      'Unlimited 4% on Preferred Merchants and unlimited 1% on other eligible spends (min ₹100 txn).',
     ],
     fieldProvenance: [
-      { field: 'product', sourceUrl: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card', section: 'Features & Revisions', dateAccessed: VERIFIED_DATE, status: 'verified' },
-      { field: 'mitc', sourceUrl: 'https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf', section: 'MITC', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'product', sourceUrl: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card', section: 'Features & Fee Waiver', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'rewards-caps', sourceUrl: 'https://www.axis.bank.in/docs/default-source/default-document-library/cashback-tncs---final.pdf', section: 'Cashback Table & Statement Quarter Capping (pp. 1–6)', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'mitc', sourceUrl: 'https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf', section: 'MITC Schedule of Charges (p.2, 13, 18)', dateAccessed: VERIFIED_DATE, status: 'verified' },
+      { field: 'annualFeeWaiverSpend', sourceUrl: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card', section: 'Product Page ("greater than ₹3,50,000") vs MITC p.2 ("of INR 3,50,000")', dateAccessed: VERIFIED_DATE, status: 'conflict' },
     ],
   },
   {
@@ -3875,6 +3898,42 @@ export function formatFeeWithGst(amount: number | null, gstApplicable: boolean):
 export function formatForeignFee(amount: number | null): string {
   if (amount === null) return 'Not disclosed'
   return amount === 0 ? '0% (Zero forex)' : `${amount}%`
+}
+
+export function formatForeignFeeWithGst(amount: number | null): string {
+  if (amount === null) return 'Not disclosed'
+  if (amount === 0) return '0% (Zero forex)'
+  const effective = (amount * 1.18).toFixed(2)
+  return `${amount}% + 18% GST (${effective}% eff.)`
+}
+
+export interface VerificationBadgeInfo {
+  label: string
+  tone: 'emerald' | 'amber'
+}
+
+export function getVerificationBadge(card: IndianCard): VerificationBadgeInfo {
+  const hasConflict = Boolean(card.annualFeeWaiverConflictNote) || card.fieldProvenance.some((p) => p.status === 'conflict')
+  if (card.verificationStatus !== 'verified') {
+    return { label: 'Partially Verified', tone: 'amber' }
+  }
+  const hasStandaloneMitc =
+    card.mitcUrl !== null &&
+    card.mitcUrl !== card.officialProductUrl &&
+    /mitc|most-important|documents/i.test(card.mitcUrl)
+  if (hasConflict) {
+    return {
+      label: hasStandaloneMitc ? 'MITC Verified · Field Review' : 'Field Conflict Flagged',
+      tone: 'amber',
+    }
+  }
+  if (hasStandaloneMitc) {
+    return { label: 'MITC Verified', tone: 'emerald' }
+  }
+  if (card.rewardsTermsUrl && card.rewardsTermsUrl !== card.officialProductUrl) {
+    return { label: 'Terms & Page Verified', tone: 'emerald' }
+  }
+  return { label: 'Issuer Page Verified', tone: 'emerald' }
 }
 
 export function formatISTDate(isoDate: string): string {
